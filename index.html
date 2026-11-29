@@ -11,6 +11,7 @@
     .versiculo { margin-bottom: 10px; }
     .num { font-weight: bold; margin-right: 6px; color: #444; }
   </style>
+  <link rel="manifest" href="./manifest.json" />
 </head>
 <body>
   <h1>Bíblia Sagrada</h1>
@@ -73,6 +74,15 @@
     trocarVersao().catch((err) => {
       elConteudo.textContent = `Erro ao carregar: ${err.message}`;
     });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.error("Falha ao registar Service Worker:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
