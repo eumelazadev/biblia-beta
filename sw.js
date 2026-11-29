@@ -1,12 +1,10 @@
-const CACHE_NAME = "biblia-beta-v3";
+const CACHE_NAME = "biblia-beta-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./carregar-versao.js",
   "./manifest.json",
-  "./public/data/nvi.json",
-  "./public/data/acf.json",
-  "./public/data/pt_kja.json"
+  "./icon-biblia.jpg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -30,11 +28,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        return res;
-      });
+      return fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match("./index.html"));
     })
   );
 });
