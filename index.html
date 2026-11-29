@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bíblia Sagrada — biblia-beta</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px; line-height: 1.6; }
+    .controles { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    select { padding: 8px 12px; font-size: 16px; }
+    .versiculo { margin-bottom: 10px; }
+    .num { font-weight: bold; margin-right: 6px; color: #444; }
+  </style>
+</head>
+<body>
+  <h1>Bíblia Sagrada</h1>
+  <div class="controles">
+    <select id="versao">
+      <option value="nvi">NVI</option>
+      <option value="acf">ACF</option>
+      <option value="kja">King James Atualizada (KJA)</option>
+    </select>
+    <select id="livro"></select>
+    <select id="capitulo"></select>
+  </div>
+  <div id="conteudo">A carregar...</div>
+
+  <script type="module">
+    import { carregarVersao } from './carregar-versao.js';
+
+    const elVersao = document.getElementById('versao');
+    const elLivro = document.getElementById('livro');
+    const elCapitulo = document.getElementById('capitulo');
+    const elConteudo = document.getElementById('conteudo');
+
+    let livros = [];
+
+    function renderCapitulo() {
+      const livro = livros[Number(elLivro.value)];
+      const capIdx = Number(elCapitulo.value);
+      const versiculos = livro?.chapters?.[capIdx] || [];
+      elConteudo.innerHTML = versiculos
+        .map((texto, idx) => `<p class="versiculo"><span class="num">${idx + 1}</span>${texto}</p>`)
+        .join('');
+    }
+
+    function preencherCapitulos() {
+      const livro = livros[Number(elLivro.value)];
+      const totalCaps = livro?.chapters?.length || 0;
+      elCapitulo.innerHTML = Array.from({ length: totalCaps }, (_, i) =>
+        `<option value="${i}">Capítulo ${i + 1}</option>`
+      ).join('');
+      renderCapitulo();
+    }
+
+    function preencherLivros() {
+      elLivro.innerHTML = livros
+        .map((b, i) => `<option value="${i}">${b.name || b.abbrev}</option>`)
+        .join('');
+      preencherCapitulos();
+    }
+
+    async function trocarVersao() {
+      elConteudo.textContent = 'A carregar tradução...';
+      livros = await carregarVersao(elVersao.value);
+      preencherLivros();
+    }
+
+    elVersao.addEventListener('change', trocarVersao);
+    elLivro.addEventListener('change', preencherCapitulos);
+    elCapitulo.addEventListener('change', renderCapitulo);
+
+    trocarVersao().catch((err) => {
+      elConteudo.textContent = `Erro ao carregar: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
