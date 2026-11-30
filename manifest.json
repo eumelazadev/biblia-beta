@@ -2,7 +2,7 @@
   "id": "/biblia-beta/",
   "name": "Bíblia Sagrada — biblia-beta",
   "short_name": "Bíblia Beta",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
