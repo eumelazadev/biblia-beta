@@ -10,7 +10,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(CORE_ASSETS);
-      for (const extra of ["./carregando-versao.js", "./carregar-versao.js"]) {
+      for (const extra of ["./carregar-versao.js"]) {
         try {
           const resp = await fetch(extra);
           if (resp.ok) await cache.put(extra, resp);
