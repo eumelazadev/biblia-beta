@@ -1,7 +1,8 @@
 {
   "id": "/biblia-beta/",
-  "name": "Bíblia Sagrada — biblia-beta",
+  "name": "Bíblia Sagrada",
   "short_name": "Bíblia Beta",
+  "description": "Leitura da Bíblia Sagrada",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
