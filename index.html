@@ -471,7 +471,7 @@
         }
       }
       elVersao.addEventListener('change', function () {
-        irPara({ versao: elVersao.value, livro: 0, cap: 0, ver: 0 });
+        irPara({ versao: elVersao.value });
       });
       elLivro.addEventListener('change', function () {
         irPara({ livro: parseInt(elLivro.value, 10) || 0, cap: 0, ver: 0 });
