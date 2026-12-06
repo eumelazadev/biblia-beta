@@ -57,9 +57,6 @@
         const livro = livros[Number(elLivro.value)];
         const capIdx = Number(elCapitulo.value);
         const versiculos = livro?.chapters?.[capIdx] || [];
-        const titulosSecao = {
-          "0:0:1": "A criação"
-        };
         elConteudo.innerHTML = versiculos
           .map((texto, idx) => {
             const num = idx + 1;
