@@ -1,0 +1,42 @@
+{
+  "books": [
+    {
+      "name": "Gênesis",
+      "abbrev": "Gn",
+      "chapters": [
+        [
+          "Versículo 1 — Início do relato da criação (NVI).",
+          "Versículo 2 — Estado inicial da terra antes da organização (NVI).",
+          "Versículo 3 — Chamado à luz no primeiro dia (NVI).",
+          "Versículo 4 — Separação entre luz e trevas (NVI)."
+        ],
+        [
+          "Versículo 1 — Conclusão do firmamento e dos céus (NVI).",
+          "Versículo 2 — Organização das águas superiores e inferiores (NVI)."
+        ]
+      ]
+    },
+    {
+      "name": "Salmos",
+      "abbrev": "Sl",
+      "chapters": [
+        [
+          "Versículo 1 — Caminho de bênção e retidão (NVI).",
+          "Versículo 2 — Meditação constante na lei de Deus (NVI).",
+          "Versículo 3 — Árvore plantada junto a correntes de água (NVI)."
+        ]
+      ]
+    },
+    {
+      "name": "João",
+      "abbrev": "Jo",
+      "chapters": [
+        [
+          "Versículo 1 — A Palavra no princípio (NVI).",
+          "Versículo 2 — Presença eterna junto a Deus (NVI).",
+          "Versículo 3 — Todas as coisas feitas por meio dEle (NVI)."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "books": [
+    {
+      "name": "Gênesis",
+      "abbrev": "Gn",
+      "chapters": [
+        [
+          "Versículo 1 — Início do relato da criação (King James).",
+          "Versículo 2 — Estado inicial da terra antes da organização (King James).",
+          "Versículo 3 — Chamado à luz no primeiro dia (King James).",
+          "Versículo 4 — Separação entre luz e trevas (King James)."
+        ],
+        [
+          "Versículo 1 — Conclusão do firmamento e dos céus (King James).",
+          "Versículo 2 — Organização das águas superiores e inferiores (King James)."
+        ]
+      ]
+    },
+    {
+      "name": "Salmos",
+      "abbrev": "Sl",
+      "chapters": [
+        [
+          "Versículo 1 — Caminho de bênção e retidão (King James).",
+          "Versículo 2 — Meditação constante na lei de Deus (King James).",
+          "Versículo 3 — Árvore plantada junto a correntes de água (King James)."
+        ]
+      ]
+    },
+    {
+      "name": "João",
+      "abbrev": "Jo",
+      "chapters": [
+        [
+          "Versículo 1 — A Palavra no princípio (King James).",
+          "Versículo 2 — Presença eterna junto a Deus (King James).",
+          "Versículo 3 — Todas as coisas feitas por meio dEle (King James)."
+        ]
+      ]
+    }
+  ]
+}

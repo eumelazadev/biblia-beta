@@ -1,0 +1,42 @@
+{
+  "books": [
+    {
+      "name": "Gênesis",
+      "abbrev": "Gn",
+      "chapters": [
+        [
+          "Versículo 1 — Início do relato da criação (ACF).",
+          "Versículo 2 — Estado inicial da terra antes da organização (ACF).",
+          "Versículo 3 — Chamado à luz no primeiro dia (ACF).",
+          "Versículo 4 — Separação entre luz e trevas (ACF)."
+        ],
+        [
+          "Versículo 1 — Conclusão do firmamento e dos céus (ACF).",
+          "Versículo 2 — Organização das águas superiores e inferiores (ACF)."
+        ]
+      ]
+    },
+    {
+      "name": "Salmos",
+      "abbrev": "Sl",
+      "chapters": [
+        [
+          "Versículo 1 — Caminho de bênção e retidão (ACF).",
+          "Versículo 2 — Meditação constante na lei de Deus (ACF).",
+          "Versículo 3 — Árvore plantada junto a correntes de água (ACF)."
+        ]
+      ]
+    },
+    {
+      "name": "João",
+      "abbrev": "Jo",
+      "chapters": [
+        [
+          "Versículo 1 — A Palavra no princípio (ACF).",
+          "Versículo 2 — Presença eterna junto a Deus (ACF).",
+          "Versículo 3 — Todas as coisas feitas por meio dEle (ACF)."
+        ]
+      ]
+    }
+  ]
+}
