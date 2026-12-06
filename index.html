@@ -105,6 +105,24 @@
     trocarVersao().catch((err) => {
       elConteudo.textContent = `Erro ao carregar: ${err.message}`;
     });
-  </script>
+  
+      function irParaVersiculo() {
+        const sel = document.getElementById('versiculo');
+        if (!sel || !sel.value) return;
+        const alvo = document.getElementById(`v-${sel.value}`);
+        if (!alvo) return;
+        document.querySelectorAll('.versiculo.destaque').forEach((el) => el.classList.remove('destaque'));
+        alvo.classList.add('destaque');
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => alvo.classList.remove('destaque'), 2000);
+      }
+
+      document.addEventListener('change', (ev) => {
+        if (ev.target && ev.target.id === 'versiculo') {
+          irParaVersiculo();
+        }
+      });
+
+    </script>
   </body>
 </html>
