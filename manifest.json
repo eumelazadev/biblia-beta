@@ -1,9 +1,16 @@
 {
+<<<<<<< HEAD
+=======
+  "id": "./",
+>>>>>>> 3826658 (Align manifest paths and bump sw cache to v8)
   "name": "Bíblia Sagrada",
   "short_name": "Bíblia",
   "description": "Leitura da Bíblia Sagrada",
   "start_url": "./",
+<<<<<<< HEAD
   "scope": "./",
+=======
+>>>>>>> 3826658 (Align manifest paths and bump sw cache to v8)
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
