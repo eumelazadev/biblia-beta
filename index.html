@@ -47,6 +47,7 @@
       elConteudo.innerHTML = versiculos
         .map((texto, idx) => `<p class="versiculo"><span class="num">${idx + 1}</span>${texto}</p>`)
         .join('');
+          preencherVersiculos(versiculos.length);
     }
 
     function preencherCapitulos() {
