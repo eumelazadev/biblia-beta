@@ -582,30 +582,71 @@
   var btnDir = document.getElementById("btn-nav-dir");
   var btnTopo = document.getElementById("btn-voltar-topo");
 
+  function dispararChange(el) {
+    if (!el) return;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function navegarCircular(delta) {
-    if (typeof dadosAtuais === "undefined" || !dadosAtuais || !dadosAtuais.books || typeof estado === "undefined" || typeof irPara !== "function" || typeof mudarCapitulo !== "function") {
-      return;
-    }
-    var totalLivros = dadosAtuais.books.length;
-    if (!totalLivros) return;
+    var selLivro = document.getElementById("sel-livro") || document.getElementById("livro") || document.querySelector("select[id*=livro]");
+    var selCap = document.getElementById("sel-cap") || document.getElementById("cap") || document.querySelector("select[id*=cap]");
+    if (!selLivro || !selCap) return;
 
-    if (delta < 0 && estado.livro === 0 && estado.cap === 0) {
-      var ultimoLivroIdx = totalLivros - 1;
-      var capsUltimo = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[ultimoLivroIdx]) : (dadosAtuais.books[ultimoLivroIdx].chapters || []);
-      var ultimoCapIdx = Math.max(0, capsUltimo.length - 1);
-      irPara({ livro: ultimoLivroIdx, cap: ultimoCapIdx, ver: 0 });
-      return;
-    }
+    var idxLivro = selLivro.selectedIndex;
+    var totalLivros = selLivro.options.length;
+    var idxCap = selCap.selectedIndex;
+    var totalCaps = selCap.options.length;
+    if (totalLivros <= 0 || totalCaps <= 0) return;
 
-    if (delta > 0 && estado.livro === totalLivros - 1) {
-      var capsAtual = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[estado.livro]) : (dadosAtuais.books[estado.livro].chapters || []);
-      if (estado.cap >= capsAtual.length - 1) {
-        irPara({ livro: 0, cap: 0, ver: 0 });
-        return;
+    if (delta < 0) {
+      if (idxCap > 0) {
+        selCap.selectedIndex = idxCap - 1;
+        dispararChange(selCap);
+      } else if (idxLivro > 0) {
+        selLivro.selectedIndex = idxLivro - 1;
+        dispararChange(selLivro);
+        setTimeout(function () {
+          var capsAnt = selCap.options.length;
+          if (capsAnt > 0) {
+            selCap.selectedIndex = capsAnt - 1;
+            dispararChange(selCap);
+          }
+        }, 30);
+      } else {
+        selLivro.selectedIndex = totalLivros - 1;
+        dispararChange(selLivro);
+        setTimeout(function () {
+          var capsUlt = selCap.options.length;
+          if (capsUlt > 0) {
+            selCap.selectedIndex = capsUlt - 1;
+            dispararChange(selCap);
+          }
+        }, 30);
+      }
+    } else {
+      if (idxCap < totalCaps - 1) {
+        selCap.selectedIndex = idxCap + 1;
+        dispararChange(selCap);
+      } else if (idxLivro < totalLivros - 1) {
+        selLivro.selectedIndex = idxLivro + 1;
+        dispararChange(selLivro);
+        setTimeout(function () {
+          if (selCap.options.length > 0) {
+            selCap.selectedIndex = 0;
+            dispararChange(selCap);
+          }
+        }, 30);
+      } else {
+        selLivro.selectedIndex = 0;
+        dispararChange(selLivro);
+        setTimeout(function () {
+          if (selCap.options.length > 0) {
+            selCap.selectedIndex = 0;
+            dispararChange(selCap);
+          }
+        }, 30);
       }
     }
-
-    mudarCapitulo(delta);
   }
 
   if (btnEsq) btnEsq.addEventListener("click", function () { navegarCircular(-1); });
