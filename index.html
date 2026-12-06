@@ -520,5 +520,116 @@
       irPara({});
     })();
   </script>
+
+<style>
+  .nav-lateral-btn {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    width: 34px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid rgba(128,128,128,0.25);
+    background: rgba(255,255,255,0.82);
+    color: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.72;
+    backdrop-filter: blur(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .nav-lateral-btn:hover, .nav-lateral-btn:active { opacity: 1; }
+  .nav-lateral-prev { left: 6px; }
+  .nav-lateral-next { right: 6px; }
+  .btn-voltar-topo {
+    position: fixed;
+    right: 14px;
+    bottom: 18px;
+    z-index: 45;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(128,128,128,0.28);
+    background: rgba(255,255,255,0.9);
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    transition: opacity 0.2s ease;
+  }
+  .btn-voltar-topo.visivel {
+    opacity: 0.92;
+    pointer-events: auto;
+  }
+  [data-tema="escuro"] .nav-lateral-btn,
+  [data-tema="escuro"] .btn-voltar-topo {
+    background: rgba(30,30,35,0.86);
+    color: #f3f3f3;
+    border-color: rgba(255,255,255,0.18);
+  }
+</style>
+<button type="button" id="btn-nav-esq" class="nav-lateral-btn nav-lateral-prev" aria-label="Capítulo ou livro anterior">&lt;</button>
+<button type="button" id="btn-nav-dir" class="nav-lateral-btn nav-lateral-next" aria-label="Próximo capítulo ou livro">&gt;</button>
+<button type="button" id="btn-voltar-topo" class="btn-voltar-topo" aria-label="Voltar ao topo">Topo</button>
+<script>
+(function () {
+  var btnEsq = document.getElementById("btn-nav-esq");
+  var btnDir = document.getElementById("btn-nav-dir");
+  var btnTopo = document.getElementById("btn-voltar-topo");
+
+  function navegarCircular(delta) {
+    if (typeof dadosAtuais === "undefined" || !dadosAtuais || !dadosAtuais.books || typeof estado === "undefined" || typeof irPara !== "function" || typeof mudarCapitulo !== "function") {
+      return;
+    }
+    var totalLivros = dadosAtuais.books.length;
+    if (!totalLivros) return;
+
+    if (delta < 0 && estado.livro === 0 && estado.cap === 0) {
+      var ultimoLivroIdx = totalLivros - 1;
+      var capsUltimo = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[ultimoLivroIdx]) : (dadosAtuais.books[ultimoLivroIdx].chapters || []);
+      var ultimoCapIdx = Math.max(0, capsUltimo.length - 1);
+      irPara({ livro: ultimoLivroIdx, cap: ultimoCapIdx, ver: 0 });
+      return;
+    }
+
+    if (delta > 0 && estado.livro === totalLivros - 1) {
+      var capsAtual = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[estado.livro]) : (dadosAtuais.books[estado.livro].chapters || []);
+      if (estado.cap >= capsAtual.length - 1) {
+        irPara({ livro: 0, cap: 0, ver: 0 });
+        return;
+      }
+    }
+
+    mudarCapitulo(delta);
+  }
+
+  if (btnEsq) btnEsq.addEventListener("click", function () { navegarCircular(-1); });
+  if (btnDir) btnDir.addEventListener("click", function () { navegarCircular(1); });
+
+  function atualizarBotaoTopo() {
+    if (!btnTopo) return;
+    if (window.scrollY > 280) {
+      btnTopo.classList.add("visivel");
+    } else {
+      btnTopo.classList.remove("visivel");
+    }
+  }
+
+  if (btnTopo) {
+    btnTopo.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  window.addEventListener("scroll", atualizarBotaoTopo, { passive: true });
+  atualizarBotaoTopo();
+})();
+</script>
+
 </body>
 </html>
