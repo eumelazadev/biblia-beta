@@ -4,9 +4,244 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bíblia Sagrada</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      color: #1f2328;
+      background: #ffffff;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.5rem;
+    }
+
+    .barra-versao {
+      margin-bottom: 10px;
+    }
+
+    .blocos-navegacao {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      padding: 8px 0;
+      z-index: 10;
+    }
+
+    .bloco {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background: #f6f8fa;
+    }
+
+    .bloco label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #57606a;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      border: 1px solid #c8cdd5;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1f2328;
+    }
+
+    #conteudo {
+      max-width: 780px;
+    }
+
+    .versiculo {
+      margin: 0 0 8px;
+      padding: 6px 8px;
+      border-left: 3px solid transparent;
+      border-radius: 6px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .versiculo .num {
+      font-weight: 700;
+      margin-right: 6px;
+      color: #4b5563;
+      user-select: none;
+    }
+
+    .versiculo.destaque {
+      background-color: rgba(196, 167, 231, 0.38);
+      border-left-color: #9b72cf;
+    }
+  </style>
 </head>
 <body>
   <h1>Bíblia Sagrada</h1>
-  <p>Base limpa pronta para recomeçar.</p>
+
+  <div class="barra-versao">
+    <select id="versao" aria-label="Tradução da Bíblia">
+      <option value="acf" selected>ACF</option>
+      <option value="kja">King James</option>
+      <option value="nvi">NVI</option>
+    </select>
+  </div>
+
+  <div class="blocos-navegacao" aria-label="Navegação por livro, capítulo e versículo">
+    <div class="bloco">
+      <label for="livro">Livro</label>
+      <select id="livro"></select>
+    </div>
+
+    <div class="bloco">
+      <label for="capitulo">Capítulo</label>
+      <select id="capitulo"></select>
+    </div>
+
+    <div class="bloco">
+      <label for="versiculo">Versículo</label>
+      <select id="versiculo">
+        <option value="">Versículo</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="conteudo">Aguardando dados da tradução...</div>
+
+  <script type="module">
+    const elVersao = document.getElementById('versao');
+    const elLivro = document.getElementById('livro');
+    const elCapitulo = document.getElementById('capitulo');
+    const elVersiculo = document.getElementById('versiculo');
+    const elConteudo = document.getElementById('conteudo');
+
+    let livros = [];
+
+    function limparDestaqueVersiculos() {
+      document.querySelectorAll('.versiculo.destaque').forEach((el) => {
+        el.classList.remove('destaque');
+      });
+    }
+
+    function preencherVersiculos(totalVersiculos) {
+      const opcoes = ['<option value="">Versículo</option>'];
+      for (let i = 1; i <= totalVersiculos; i += 1) {
+        opcoes.push(`<option value="${i}">v. ${i}</option>`);
+      }
+      elVersiculo.innerHTML = opcoes.join('');
+      elVersiculo.value = '';
+    }
+
+    function irParaVersiculo() {
+      const numVersiculo = elVersiculo.value;
+      if (!numVersiculo) {
+        limparDestaqueVersiculos();
+        return;
+      }
+      const alvo = document.getElementById(`v-${numVersiculo}`);
+      if (!alvo) return;
+      limparDestaqueVersiculos();
+      alvo.classList.add('destaque');
+      const topo = alvo.getBoundingClientRect().top + window.scrollY - 110;
+      window.scrollTo({ top: Math.max(0, topo), behavior: 'smooth' });
+      alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function renderCapitulo() {
+      limparDestaqueVersiculos();
+      const livro = livros[Number(elLivro.value)];
+      const capIdx = Number(elCapitulo.value);
+      const capituloDado = livro?.chapters?.[capIdx];
+
+      const versiculos = Array.isArray(capituloDado)
+        ? capituloDado
+        : Array.isArray(capituloDado?.verses)
+        ? capituloDado.verses
+        : [];
+
+      if (!versiculos.length) {
+        elConteudo.innerHTML = '<p>Capítulo indisponível nesta tradução.</p>';
+        preencherVersiculos(0);
+        return;
+      }
+
+      elConteudo.innerHTML = versiculos
+        .map((item, idx) => {
+          const num = idx + 1;
+          const texto = typeof item === 'string' ? item : (item?.text ?? '');
+          return `<p class="versiculo" id="v-${num}"><span class="num">${num}</span>${texto}</p>`;
+        })
+        .join('');
+
+      preencherVersiculos(versiculos.length);
+    }
+
+    function preencherCapitulos() {
+      const livro = livros[Number(elLivro.value)];
+      const totalCaps = Array.isArray(livro?.chapters) ? livro.chapters.length : 0;
+      if (!totalCaps) {
+        elCapitulo.innerHTML = '<option value="0">Capítulo 1</option>';
+        renderCapitulo();
+        return;
+      }
+      elCapitulo.innerHTML = Array.from({ length: totalCaps }, (_, i) => (
+        `<option value="${i}">Capítulo ${i + 1}</option>`
+      )).join('');
+      elCapitulo.value = '0';
+      renderCapitulo();
+    }
+
+    function preencherLivros() {
+      if (!Array.isArray(livros) || !livros.length) {
+        elLivro.innerHTML = '';
+        elCapitulo.innerHTML = '';
+        preencherVersiculos(0);
+        elConteudo.innerHTML = '<p>Adicione os dados da tradução selecionada para exibir os livros.</p>';
+        return;
+      }
+      elLivro.innerHTML = livros
+        .map((b, i) => `<option value="${i}">${b.name || b.abbrev || `Livro ${i + 1}`}</option>`)
+        .join('');
+      elLivro.value = '0';
+      preencherCapitulos();
+    }
+
+    async function carregarDadosVersao(versao) {
+      elConteudo.textContent = `A carregar ${versao.toUpperCase()}...`;
+      try {
+        const resposta = await fetch(`./data/${versao}.json`);
+        if (!resposta.ok) {
+          throw new Error(`Ficheiro ./data/${versao}.json não encontrado`);
+        }
+        const dados = await resposta.json();
+        livros = Array.isArray(dados) ? dados : (dados?.books || dados?.livros || []);
+        preencherLivros();
+      } catch (err) {
+        livros = [];
+        preencherLivros();
+      }
+    }
+
+    elVersao.addEventListener('change', () => carregarDadosVersao(elVersao.value));
+    elLivro.addEventListener('change', preencherCapitulos);
+    elCapitulo.addEventListener('change', renderCapitulo);
+    elVersiculo.addEventListener('change', irParaVersiculo);
+
+    carregarDadosVersao(elVersao.value);
+  </script>
 </body>
 </html>
