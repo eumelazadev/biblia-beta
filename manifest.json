@@ -3,7 +3,7 @@
   "name": "Bíblia Sagrada",
   "short_name": "Bíblia",
   "description": "Leitura da Bíblia Sagrada",
-  "start_url": "/bíblia-beta/",
+  "start_url": "/biblia-beta/",
   "display": "standalone",
   "background_color": "#111111",
   "theme_color": "#111111",
