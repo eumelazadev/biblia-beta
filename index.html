@@ -69,6 +69,202 @@
       max-width: 780px;
     }
 
+    .cabecalho-leitura {
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .titulo-capitulo {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1f2328;
+    }
+
+    .subtitulo-leitura {
+      margin: 4px 0 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #4b5563;
+    }
+
+    .versiculo-titulo {
+      margin: 12px 0 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      color: #374151;
+      background: #f9fafb;
+      border-left: 3px solid #6b7280;
+      border-radius: 4px;
+    }
+
+    .versiculo {
+      margin: 0 0 8px;
+      padding: 6px 8px;
+      border-left: 3px solid transparent;
+      border-radius: 6px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .versiculo .num {
+      font-weight: 700;
+      margin-right: 6px;
+      color: #4b5563;
+      user-select: none;
+    }
+
+    .versiculo.destaque {
+      background-color: rgba(196, 167, 231, 0.38);
+      border-left-color: #9b72cf;
+    }
+  </style>
+</head>
+<body>
+  <h1>Bíblia Sagrada</h1>
+
+  <div class="barra-versao">
+    <select id="versao" aria-label="Tradução da Bíblia">
+      <option value="acf" selected>ACF</option>
+      <option value="kja">King James</option>
+      <option value="nvi">NVI</option>
+    </select>
+  </div>
+
+  <div class="blocos-navegacao" aria-label="Navegação por livro, capítulo e versículo">
+    <div class="bloco">
+      <label for="livro">Livro</label>
+      <select id="livro"></select>
+    </div>
+
+    <div class="bloco">
+      <label for="capitulo">Capítulo</label>
+      <select id="capitulo"></select>
+    </div>
+
+    <div class="bloco">
+      <label for="versiculo">Versículo</label>
+      <select id="versiculo">
+        <option value="">Versículo</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="conteudo">Aguardando dados da tradução...</div>
+
+  <script type="module">
+    const elVersao = document.getElementById('versao');
+    const elLivro = document.getElementById('livro');
+    const elCapitulo = document.getElementById('capitulo');
+    const elVersiculo = document.getElementById('versiculo');
+    const elConteudo = document.getElementById('conteudo');
+
+    let livros = [];
+
+    function limparDestaqueVersiculos() {
+cd ~/bibliasagrada/biblia-beta && \
+cat <<'EOF' > index.html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bíblia Sagrada</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      color: #1f2328;
+      background: #ffffff;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.5rem;
+    }
+
+    .barra-versao {
+      margin-bottom: 10px;
+    }
+
+    .blocos-navegacao {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      padding: 8px 0;
+      z-index: 10;
+    }
+
+    .bloco {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background: #f6f8fa;
+    }
+
+    .bloco label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #57606a;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      border: 1px solid #c8cdd5;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1f2328;
+    }
+
+    #conteudo {
+      max-width: 780px;
+    }
+
+    .cabecalho-leitura {
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .titulo-capitulo {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1f2328;
+    }
+
+    .subtitulo-leitura {
+      margin: 4px 0 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #4b5563;
+    }
+
+    .versiculo-titulo {
+      margin: 12px 0 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      color: #374151;
+      background: #f9fafb;
+      border-left: 3px solid #6b7280;
+      border-radius: 4px;
+    }
+
     .versiculo {
       margin: 0 0 8px;
       padding: 6px 8px;
@@ -161,33 +357,84 @@
       alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
 
+    function ehVersiculoDeTitulo(item) {
+      if (!item || typeof item !== 'object') return false;
+      const tipo = String(item.type ?? item.role ?? item.kind ?? '').toLowerCase();
+      return Boolean(item.isTitle || item.titleOnly || tipo === 'title' || tipo === 'heading');
+    }
+
     function renderCapitulo() {
       limparDestaqueVersiculos();
       const livro = livros[Number(elLivro.value)];
       const capIdx = Number(elCapitulo.value);
       const capituloDado = livro?.chapters?.[capIdx];
 
-      const versiculos = Array.isArray(capituloDado)
+      const versiculosBrutos = Array.isArray(capituloDado)
         ? capituloDado
         : Array.isArray(capituloDado?.verses)
         ? capituloDado.verses
         : [];
 
-      if (!versiculos.length) {
+      if (!versiculosBrutos.length) {
         elConteudo.innerHTML = '<p>Capítulo indisponível nesta tradução.</p>';
         preencherVersiculos(0);
         return;
       }
 
-      elConteudo.innerHTML = versiculos
-        .map((item, idx) => {
-          const num = idx + 1;
-          const texto = typeof item === 'string' ? item : (item?.text ?? '');
+      const nomeLivro = String(livro?.name ?? '').trim();
+      const nomeCapitulo = !Array.isArray(capituloDado)
+        ? String(capituloDado?.chapterName ?? capituloDado?.name ?? '').trim()
+        : '';
+      const tituloLeitura = !Array.isArray(capituloDado)
+        ? String(capituloDado?.title ?? capituloDado?.heading ?? livro?.title ?? '').trim()
+        : String(livro?.title ?? '').trim();
+      const versiculoTituloExtra = !Array.isArray(capituloDado)
+        ? String(capituloDado?.titleVerse ?? '').trim()
+        : '';
+
+      const linhaPrincipal = [nomeLivro, `Capítulo ${capIdx + 1}`, nomeCapitulo]
+        .filter(Boolean)
+        .join(' — ');
+
+      let htmlCabecalho = '';
+      if (linhaPrincipal || tituloLeitura) {
+        htmlCabecalho = `
+          <div class="cabecalho-leitura">
+            ${linhaPrincipal ? `<h2 class="titulo-capitulo">${linhaPrincipal}</h2>` : ''}
+            ${tituloLeitura ? `<p class="subtitulo-leitura">${tituloLeitura}</p>` : ''}
+          </div>
+        `;
+      }
+
+      const htmlTituloExtra = versiculoTituloExtra
+        ? `<div class="versiculo-titulo">${versiculoTituloExtra}</div>`
+        : '';
+
+      let contadorVersiculo = 0;
+      const htmlVersiculos = versiculosBrutos
+        .map((item) => {
+          const texto = typeof item === 'string'
+            ? item
+            : String(item?.text ?? item?.verse ?? '');
+
+          if (!texto.trim()) return '';
+
+          if (ehVersiculoDeTitulo(item)) {
+            return `<div class="versiculo-titulo">${texto}</div>`;
+          }
+
+          contadorVersiculo += 1;
+          const num = item && typeof item === 'object' && Number.isInteger(item.verseNumber)
+            ? item.verseNumber
+            : contadorVersiculo;
+
           return `<p class="versiculo" id="v-${num}"><span class="num">${num}</span>${texto}</p>`;
         })
+        .filter(Boolean)
         .join('');
 
-      preencherVersiculos(versiculos.length);
+      elConteudo.innerHTML = `${htmlCabecalho}${htmlTituloExtra}${htmlVersiculos}`;
+      preencherVersiculos(contadorVersiculo);
     }
 
     function preencherCapitulos() {
