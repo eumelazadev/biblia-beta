@@ -129,11 +129,6 @@
           irParaVersiculo();
         }
       });
-
-        elVersiculo.innerHTML = opcoes.join('');
-      }
-
-
     trocarVersao().catch((err) => {
       elConteudo.textContent = `Erro ao carregar: ${err.message}`;
     });
