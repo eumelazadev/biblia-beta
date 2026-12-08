@@ -1193,5 +1193,41 @@ document.addEventListener("change", function (ev) {
 })();
 </script>
 
+
+<script id="ocultar-sobre-rodape-real">
+(function () {
+  function ajustarSobreRodape() {
+    var rodape = document.querySelector("footer.rodape");
+    if (!rodape) return;
+    var rectRodape = rodape.getBoundingClientRect();
+    var alturaTela = window.innerHeight || document.documentElement.clientHeight;
+    var rodapeVisivel = rectRodape.top < alturaTela - 10;
+
+    var btnTopo = document.getElementById("btn-voltar-topo");
+    if (btnTopo) {
+      btnTopo.style.opacity = rodapeVisivel ? "0" : "";
+      btnTopo.style.pointerEvents = rodapeVisivel ? "none" : "";
+    }
+
+    document.querySelectorAll("body *").forEach(function (el) {
+      if (el === rodape || rodape.contains(el)) return;
+      var cs = window.getComputedStyle(el);
+      if (cs.position === "fixed" || cs.position === "sticky") {
+        var bottomVal = parseFloat(cs.bottom);
+        if (!Number.isNaN(bottomVal) && bottomVal >= 0 && bottomVal < 140) {
+          el.style.opacity = rodapeVisivel ? "0" : "";
+          el.style.pointerEvents = rodapeVisivel ? "none" : "";
+        }
+      }
+    });
+  }
+
+  window.addEventListener("scroll", ajustarSobreRodape, { passive: true });
+  window.addEventListener("resize", ajustarSobreRodape, { passive: true });
+  document.addEventListener("DOMContentLoaded", ajustarSobreRodape);
+  setTimeout(ajustarSobreRodape, 200);
+})();
+</script>
+
 </body>
 </html>
