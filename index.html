@@ -876,7 +876,7 @@
     </div>
   </div>
   <button type="button" id="pilula-botao" aria-expanded="false" aria-controls="pilula-gaveta">
-    <span id="pilula-resumo">Carregando...</span>
+    <span id="pilula-resumo">Abrir</span>
   </button>
 </div>
 <script>
@@ -948,7 +948,7 @@
     var txtLivro = (orig.livro && orig.livro.selectedOptions && orig.livro.selectedOptions[0]) ? orig.livro.selectedOptions[0].textContent.trim() : "";
     var txtCap = (orig.cap && orig.cap.selectedOptions && orig.cap.selectedOptions[0]) ? orig.cap.selectedOptions[0].textContent.trim() : "";
     var partes = [txtVersao, txtLivro, txtCap].filter(Boolean);
-    resumo.textContent = partes.length ? partes.join(" · ") : "Navegar";
+    resumo.textContent = partes.length ? partes.join(" · ") : "Abrir";
   }
 
   btn.addEventListener("click", function () {
@@ -1039,7 +1039,11 @@ document.addEventListener("change", function (ev) {
         document.querySelector(".header"),
         document.querySelector(".topbar"),
         document.querySelector(".topo"),
-        document.querySelector("nav")
+        document.querySelector("nav"),
+        document.querySelector("[class*='header']"),
+        document.querySelector("[class*='top']"),
+        document.querySelector("[id*='header']"),
+        document.querySelector("[id*='top']")
       ];
       var rgb = null;
       for (var i = 0; i < candidatos.length; i++) {
