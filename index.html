@@ -1237,5 +1237,81 @@ document.addEventListener("change", function (ev) {
 })();
 </script>
 
+
+<script id="sincronizar-tema-instantaneo">
+(function () {
+  function sincronizarTemaAgora(temaArg) {
+    var tema = temaArg || document.documentElement.getAttribute("data-tema") || "claro";
+    var escuro = tema === "escuro";
+
+    document.documentElement.setAttribute("data-tema", tema);
+    if (document.body) {
+      document.body.setAttribute("data-tema", tema);
+    }
+
+    var wrap = document.getElementById("pilula-nav-wrap");
+    var gaveta = document.getElementById("pilula-gaveta");
+    var bgGaveta = escuro ? "rgba(24, 24, 28, 0.98)" : "rgba(255, 255, 255, 0.98)";
+
+    [wrap, gaveta].forEach(function (el) {
+      if (!el) return;
+      el.setAttribute("data-tema", tema);
+      el.style.setProperty("--pilula-gaveta-bg", bgGaveta);
+    });
+
+    var itens = document.querySelectorAll(
+      "#pilula-gaveta, #pilula-gaveta .pilula-acoes, #pilula-gaveta select, #pilula-gaveta option, #pilula-gaveta button, #pilula-nav-wrap select, #pilula-nav-wrap option"
+    );
+    itens.forEach(function (el) {
+      el.setAttribute("data-tema", tema);
+      if (el.tagName === "SELECT" || el.tagName === "OPTION") {
+        el.style.colorScheme = escuro ? "dark" : "light";
+      }
+    });
+  }
+
+  function envolverAplicarTema() {
+    if (typeof window.aplicarTema === "function" && !window.aplicarTema._syncV2) {
+      var orig = window.aplicarTema;
+      var wrapped = function (tema) {
+        var r = orig.apply(this, arguments);
+        sincronizarTemaAgora(tema || document.documentElement.getAttribute("data-tema"));
+        return r;
+      };
+      wrapped._syncV2 = true;
+      window.aplicarTema = wrapped;
+    }
+  }
+
+  envolverAplicarTema();
+  document.addEventListener("DOMContentLoaded", function () {
+    envolverAplicarTema();
+    sincronizarTemaAgora();
+  });
+
+  document.addEventListener("click", function (ev) {
+    var gatilho = ev.target && ev.target.closest
+      ? ev.target.closest("#btn-tema, #pilula-botao, [id*='tema']")
+      : null;
+    if (gatilho) {
+      setTimeout(function () {
+        envolverAplicarTema();
+        sincronizarTemaAgora();
+      }, 0);
+    }
+  });
+
+  var obs = new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      if (muts[i].type === "attributes" && muts[i].attributeName === "data-tema") {
+        sincronizarTemaAgora(document.documentElement.getAttribute("data-tema"));
+        break;
+      }
+    }
+  });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
+})();
+</script>
+
 </body>
 </html>
