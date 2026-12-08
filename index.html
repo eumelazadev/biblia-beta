@@ -188,17 +188,6 @@
   </style>
 
 
-
-
-
-
-
-
-
-
-
-
-
 <style id="estilo-barra-pilula">
   body {
     padding-bottom: 88px;
@@ -207,7 +196,7 @@
   .gaveta-pilula {
     position: fixed;
     left: 50%;
-    bottom: calc(56px + env(safe-area-inset-bottom));
+    bottom: calc(58px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     z-index: 1000;
     width: min(420px, calc(100vw - 16px));
@@ -235,6 +224,7 @@
     font-size: 12px;
     font-weight: 700;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    flex-shrink: 0;
   }
 
   .gaveta-fechar {
@@ -242,17 +232,18 @@
     background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
     border-radius: 999px;
-    padding: 3px 9px;
+    padding: 4px 10px;
     font-size: 11px;
     cursor: pointer;
   }
 
   .gaveta-lista {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
     gap: 6px;
     padding: 8px;
     overflow-y: auto;
+    min-height: 64px;
   }
 
   .gaveta-lista.lista-longa {
@@ -285,10 +276,11 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    width: max-content;
     max-width: calc(100vw - 12px);
     padding: 5px 8px;
     border-radius: 999px;
-    background: rgba(24, 24, 28, 0.42);
+    background: rgba(245, 242, 235, 0.65);
     color: #1c1b18;
     border: 1px solid rgba(28, 27, 24, 0.18);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
@@ -302,7 +294,7 @@
   body.dark .barra-pilula,
   body.escuro .barra-pilula,
   [data-theme="dark"] .barra-pilula {
-    background: rgba(24, 24, 28, 0.48);
+    background: rgba(24, 24, 28, 0.58);
     color: #f4f4f6;
     border-color: rgba(255, 255, 255, 0.18);
   }
@@ -312,7 +304,7 @@
   }
 
   .pilula-leitura {
-    padding: 0 8px;
+    padding: 0 6px;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
@@ -320,10 +312,10 @@
 
   .pilula-item {
     border: 0;
-    background: rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.45);
     color: inherit;
     font: inherit;
-    height: 30px;
+    height: 28px;
     padding: 0 8px;
     border-radius: 999px;
     display: inline-flex;
@@ -334,8 +326,14 @@
     cursor: pointer;
   }
 
+  body.dark .pilula-item,
+  body.escuro .pilula-item,
+  [data-theme="dark"] .pilula-item {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
   .pilula-item:active {
-    background: rgba(255, 255, 255, 0.45);
+    background: rgba(120, 170, 255, 0.35);
   }
 
   @media (orientation: landscape) and (max-height: 520px) {
@@ -877,8 +875,6 @@
 </div>
 
 
-
-
 <div id="gaveta-pilula" class="gaveta-pilula" role="dialog" aria-label="Seleção rápida">
   <div class="gaveta-topo">
     <span id="gaveta-titulo">Selecionar</span>
@@ -914,25 +910,28 @@
   function acharBotao(ids, textos) {
     for (const id of ids) {
       const el = document.getElementById(id);
-      if (el) return el;
+      if (el && !el.closest("#barra-pilula") && !el.closest("#gaveta-pilula")) return el;
     }
     const btns = Array.from(document.querySelectorAll("button"));
     return btns.find((b) => {
       if (b.closest("#barra-pilula") || b.closest("#gaveta-pilula")) return false;
-      const t = (b.textContent || "").trim().toLowerCase();
+      const t = (b.textContent || "").trim().toLowerCase().replace(/[−–—]/g, "-");
       const a = (b.getAttribute("aria-label") || "").trim().toLowerCase();
       return textos.some((x) => t === x || a.includes(x));
     }) || null;
   }
 
-  const selVersao = acharSelect(["sel-versao", "versao", "traducao"], "acf");
-  const selLivro = acharSelect(["sel-livro", "livro"], "gênesis");
-  const selCap = acharSelect(["sel-cap", "capitulo", "cap"], "cap.");
-  const selVer = acharSelect(["sel-ver", "versiculo", "vers."], "vers.");
-
-  const btnFonteMenos = acharBotao(["btn-fonte-menos", "fonte-menos", "diminuir-fonte"], ["a-"]);
-  const btnFonteMais = acharBotao(["btn-fonte-mais", "fonte-mais", "aumentar-fonte"], ["a+"]);
-  const btnTema = acharBotao(["btn-tema", "tema", "toggle-tema"], ["tema", "lua", "sol"]);
+  function obterControles() {
+    return {
+      selVersao: acharSelect(["sel-versao", "versao", "traducao"], "acf"),
+      selLivro: acharSelect(["sel-livro", "livro"], "gênesis"),
+      selCap: acharSelect(["sel-cap", "capitulo", "cap"], "cap."),
+      selVer: acharSelect(["sel-ver", "versiculo", "vers."], "vers."),
+      btnFonteMenos: acharBotao(["btn-fonte-menos", "fonte-menos", "diminuir-fonte", "a-"], ["a-", "-"]),
+      btnFonteMais: acharBotao(["btn-fonte-mais", "fonte-mais", "aumentar-fonte", "a+"], ["a+", "+"]),
+      btnTema: acharBotao(["btn-tema", "tema", "toggle-tema"], ["tema", "lua", "sol"])
+    };
+  }
 
   const pLeitura = document.getElementById("p-leitura");
   const pVersao = document.getElementById("p-versao");
@@ -981,15 +980,16 @@
   }
 
   function espelhar() {
-    const livroTxt = textoSelect(selLivro, "Livro");
-    const capTxt = textoSelect(selCap, "Cap. 1");
+    const c = obterControles();
+    const livroTxt = textoSelect(c.selLivro, "Livro");
+    const capTxt = textoSelect(c.selCap, "Cap. 1");
     if (pLeitura) pLeitura.textContent = `${livroTxt} · ${capTxt}`;
-    if (pVersao) pVersao.textContent = textoSelect(selVersao, (selVersao && selVersao.value) || "ACF").toUpperCase();
+    if (pVersao) pVersao.textContent = textoSelect(c.selVersao, (c.selVersao && c.selVersao.value) || "ACF").toUpperCase();
     if (pLivro) pLivro.textContent = livroTxt;
     if (pCap) pCap.textContent = capTxt;
-    if (pVer) pVer.textContent = textoSelect(selVer, "Vers.");
-    if (pTema && btnTema) {
-      const txt = (btnTema.textContent || "").trim();
+    if (pVer) pVer.textContent = textoSelect(c.selVer, "Vers.");
+    if (pTema && c.btnTema) {
+      const txt = (c.btnTema.textContent || "").trim();
       pTema.textContent = txt || "Tema";
     }
     if (gaveta && gaveta.classList.contains("aberta") && selectAtualNaGaveta) {
@@ -1003,11 +1003,22 @@
   }
 
   function renderizarOpcoes(sel, rotulo) {
-    if (!gaveta || !gavetaLista || !sel) return;
-    const opts = Array.from(sel.options || []);
+    if (!gaveta || !gavetaLista) return;
+    const c = obterControles();
     if (gavetaTitulo) gavetaTitulo.textContent = rotulo;
-    gavetaLista.classList.toggle("lista-longa", opts.length <= 12);
     gavetaLista.innerHTML = "";
+
+    if (!sel || !sel.options || sel.options.length === 0) {
+      const vazio = document.createElement("div");
+      vazio.style.padding = "8px";
+      vazio.style.fontSize = "12px";
+      vazio.textContent = "Nenhuma opção disponível no momento.";
+      gavetaLista.appendChild(vazio);
+      return;
+    }
+
+    const opts = Array.from(sel.options);
+    gavetaLista.classList.toggle("lista-longa", opts.length <= 12);
 
     opts.forEach((opt) => {
       const item = document.createElement("button");
@@ -1017,16 +1028,16 @@
       item.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const ehVersiculo = sel === selVer;
+        const ehVersiculo = sel === c.selVer;
         const x = window.scrollX;
         const y = window.scrollY;
-        const versaoAntes = selVersao ? selVersao.value : "";
+        const versaoAntes = c.selVersao ? c.selVersao.value : "";
         sel.value = opt.value;
         sel.dispatchEvent(new Event("input", { bubbles: true }));
         sel.dispatchEvent(new Event("change", { bubbles: true }));
-        if (sel !== selVersao && selVersao && versaoAntes && selVersao.value !== versaoAntes) {
-          selVersao.value = versaoAntes;
-          selVersao.dispatchEvent(new Event("change", { bubbles: true }));
+        if (sel !== c.selVersao && c.selVersao && versaoAntes && c.selVersao.value !== versaoAntes) {
+          c.selVersao.value = versaoAntes;
+          c.selVersao.dispatchEvent(new Event("change", { bubbles: true }));
         }
         fecharGaveta();
         setTimeout(() => {
@@ -1043,7 +1054,7 @@
   }
 
   function alternarGaveta(sel, rotulo) {
-    if (!sel || !gaveta) return;
+    if (!gaveta) return;
     if (gaveta.classList.contains("aberta") && selectAtualNaGaveta === sel) {
       fecharGaveta();
       return;
@@ -1062,25 +1073,29 @@
     }
   });
 
-  pVersao?.addEventListener("click", () => alternarGaveta(selVersao, "Tradução"));
-  pLivro?.addEventListener("click", () => alternarGaveta(selLivro, "Livro"));
-  pCap?.addEventListener("click", () => alternarGaveta(selCap, "Capítulo"));
-  pVer?.addEventListener("click", () => alternarGaveta(selVer, "Versículo"));
+  pVersao?.addEventListener("click", () => alternarGaveta(obterControles().selVersao, "Tradução"));
+  pLivro?.addEventListener("click", () => alternarGaveta(obterControles().selLivro, "Livro"));
+  pCap?.addEventListener("click", () => alternarGaveta(obterControles().selCap, "Capítulo"));
+  pVer?.addEventListener("click", () => alternarGaveta(obterControles().selVer, "Versículo"));
 
   document.getElementById("p-fonte-menos")?.addEventListener("click", () => {
-    btnFonteMenos?.click();
+    const btn = obterControles().btnFonteMenos;
+    if (btn) btn.click();
   });
 
   document.getElementById("p-fonte-mais")?.addEventListener("click", () => {
-    btnFonteMais?.click();
+    const btn = obterControles().btnFonteMais;
+    if (btn) btn.click();
   });
 
   pTema?.addEventListener("click", () => {
-    btnTema?.click();
+    const btn = obterControles().btnTema;
+    if (btn) btn.click();
     setTimeout(espelhar, 60);
   });
 
-  [selVersao, selLivro, selCap, selVer].filter(Boolean).forEach((s) => {
+  const iniciais = obterControles();
+  [iniciais.selVersao, iniciais.selLivro, iniciais.selCap, iniciais.selVer].filter(Boolean).forEach((s) => {
     s.addEventListener("change", () => setTimeout(espelhar, 60));
   });
 
