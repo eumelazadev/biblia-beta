@@ -188,6 +188,32 @@
   </style>
 
 
+
+<style id="remover-nav-topo">
+  header .nav-lateral,
+  header .navegacao,
+  header .btn-voltar,
+  header .btn-avancar,
+  header [id*="voltar"],
+  header [id*="avancar"],
+  header [id*="prev"],
+  header [id*="next"],
+  header [class*="voltar"],
+  header [class*="avancar"],
+  header [class*="prev"],
+  header [class*="next"],
+  .header-topo [id*="prev"],
+  .header-topo [id*="next"],
+  .header-topo [id*="voltar"],
+  .header-topo [id*="avancar"],
+  .icones [id*="prev"],
+  .icones [id*="next"],
+  .icones [id*="voltar"],
+  .icones [id*="avancar"] {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -1141,6 +1167,29 @@ document.addEventListener("change", function (ev) {
   window.addEventListener("resize", atualizarPilulaRodape, { passive: true });
   document.addEventListener("DOMContentLoaded", atualizarPilulaRodape);
   setTimeout(atualizarPilulaRodape, 200);
+})();
+</script>
+
+
+<script id="remover-nav-topo-js">
+(function () {
+  const escopoTopo = document.querySelector("header, .cabecalho-sticky, .header-topo");
+  if (!escopoTopo) return;
+  escopoTopo.querySelectorAll("button, a").forEach((el) => {
+    const txt = (el.textContent || "").trim().toLowerCase();
+    const title = (el.getAttribute("title") || "").toLowerCase();
+    const aria = (el.getAttribute("aria-label") || "").toLowerCase();
+    const id = (el.id || "").toLowerCase();
+    if (
+      txt === "<" || txt === ">" || txt === "◀" || txt === "▶" ||
+      txt.includes("voltar") || txt.includes("avançar") || txt.includes("avancar") ||
+      title.includes("voltar") || title.includes("avançar") || title.includes("avancar") ||
+      aria.includes("voltar") || aria.includes("avançar") || aria.includes("avancar") ||
+      id.includes("voltar") || id.includes("avancar") || id.includes("prev") || id.includes("next")
+    ) {
+      el.remove();
+    }
+  });
 })();
 </script>
 
