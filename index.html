@@ -757,6 +757,64 @@
     cursor: pointer;
   }
 </style>
+<style id="pilula-rolagem-resumo">
+  #pilula-gaveta,
+  #pilula-gaveta *,
+  #pilula-botao,
+  #pilula-botao * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  #pilula-gaveta.aberta {
+    width: min(360px, calc(100vw - 24px));
+    max-width: 100%;
+    max-height: min(62vh, 420px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  #pilula-gaveta select {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #pilula-gaveta .pilula-acoes {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #pilula-gaveta .pilula-acoes::-webkit-scrollbar {
+    display: none;
+  }
+  #pilula-gaveta .pilula-acoes button {
+    flex: 1 0 auto;
+    min-width: fit-content;
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #pilula-botao {
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+  }
+  #pilula-resumo {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>
 <div id="pilula-nav-wrap" aria-live="polite">
   <div id="pilula-gaveta" role="region" aria-label="Navegação rápida">
     <select id="pilula-sel-versao" aria-label="Tradução"></select>
@@ -837,10 +895,11 @@
     copiarOpcoes(orig.cap, selCap);
     copiarOpcoes(orig.ver, selVer);
 
-    var txtLivro = (orig.livro && orig.livro.selectedOptions && orig.livro.selectedOptions[0]) ? orig.livro.selectedOptions[0].textContent : "";
-    var txtCap = (orig.cap && orig.cap.selectedOptions && orig.cap.selectedOptions[0]) ? orig.cap.selectedOptions[0].textContent : "";
-    var txtVer = (orig.ver && orig.ver.selectedOptions && orig.ver.selectedOptions[0]) ? orig.ver.selectedOptions[0].textContent : "";
-    var partes = [txtLivro, txtCap, txtVer].filter(Boolean);
+    var txtVersaoRaw = (orig.versao && orig.versao.selectedOptions && orig.versao.selectedOptions[0]) ? orig.versao.selectedOptions[0].textContent.trim() : "";
+    var txtVersao = txtVersaoRaw ? txtVersaoRaw.split(/\s+[—–-]\s+|\s*\(/)[0].trim() : "";
+    var txtLivro = (orig.livro && orig.livro.selectedOptions && orig.livro.selectedOptions[0]) ? orig.livro.selectedOptions[0].textContent.trim() : "";
+    var txtCap = (orig.cap && orig.cap.selectedOptions && orig.cap.selectedOptions[0]) ? orig.cap.selectedOptions[0].textContent.trim() : "";
+    var partes = [txtVersao, txtLivro, txtCap].filter(Boolean);
     resumo.textContent = partes.length ? partes.join(" · ") : "Navegar";
   }
 
@@ -852,6 +911,7 @@
   });
 
   btnFechar.addEventListener("click", function () {
+    sincronizar();
     gaveta.classList.remove("aberta");
     btn.setAttribute("aria-expanded", "false");
   });
