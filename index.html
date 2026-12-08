@@ -757,6 +757,31 @@
     cursor: pointer;
   }
 </style>
+<style id="pilula-gaveta-contraste">
+  #pilula-gaveta.aberta {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 12px !important;
+    background: var(--pilula-gaveta-bg, #1b1b20) !important;
+    color: var(--pilula-fg, #ffffff) !important;
+    border: 1px solid var(--pilula-borda, rgba(255, 255, 255, 0.25)) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  #pilula-gaveta select,
+  #pilula-gaveta button {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: var(--pilula-fg, #ffffff) !important;
+    border: 1px solid var(--pilula-borda, rgba(255, 255, 255, 0.25)) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  #pilula-gaveta select option {
+    background: #1b1b20;
+    color: #ffffff;
+  }
+</style>
 <style id="pilula-cor-topo-borda">
   #pilula-nav-wrap {
     bottom: 8px !important;
