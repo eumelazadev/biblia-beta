@@ -215,16 +215,6 @@
 </style>
 
 
-<style id="pilula-entre-texto-e-rodape">
-  main {
-    padding-bottom: 110px !important;
-  }
-  footer.rodape {
-    position: relative !important;
-    z-index: 1 !important;
-    padding-top: 28px !important;
-  }
-</style>
 
 </head>
 <body>
@@ -1153,32 +1143,6 @@ document.addEventListener("change", function (ev) {
 </script>
 <!-- PILULA-NAV-FIM -->
 
-<script id="ajuste-pilula-rodape">
-(function () {
-  function atualizarPilulaRodape() {
-    const rodape = document.querySelector("footer, .footer, .rodape");
-    const pilula = document.querySelector(".pill-nav, .barra-inferior, .floating-pill, [class*='pill'], [id*='pill']");
-    if (!rodape || !pilula) return;
-    const rectRodape = rodape.getBoundingClientRect();
-    const alturaJanela = window.innerHeight || document.documentElement.clientHeight;
-    const sobrepoe = rectRodape.top < alturaJanela - 20;
-    pilula.style.transition = "opacity 0.2s ease, transform 0.2s ease";
-    if (sobrepoe) {
-      pilula.style.opacity = "0";
-      pilula.style.pointerEvents = "none";
-      pilula.style.transform = "translateY(16px)";
-    } else {
-      pilula.style.opacity = "1";
-      pilula.style.pointerEvents = "auto";
-      pilula.style.transform = "translateY(0)";
-    }
-  }
-  window.addEventListener("scroll", atualizarPilulaRodape, { passive: true });
-  window.addEventListener("resize", atualizarPilulaRodape, { passive: true });
-  document.addEventListener("DOMContentLoaded", atualizarPilulaRodape);
-  setTimeout(atualizarPilulaRodape, 200);
-})();
-</script>
 
 
 <script id="remover-nav-topo-js">
@@ -1206,47 +1170,6 @@ document.addEventListener("change", function (ev) {
 
 
 
-<script id="manter-pilula-visivel-rodape">
-(function () {
-  function posicionarPilula() {
-    var rodape = document.querySelector("footer.rodape");
-    if (!rodape) return;
-    var rectRodape = rodape.getBoundingClientRect();
-    var alturaTela = window.innerHeight || document.documentElement.clientHeight;
-
-    document.querySelectorAll("body *").forEach(function (el) {
-      if (el === rodape || rodape.contains(el)) return;
-      var id = (el.id || "").toLowerCase();
-      if (id === "btn-voltar-topo") return;
-      var cs = window.getComputedStyle(el);
-      if (cs.position === "fixed" || cs.position === "sticky") {
-        var texto = (el.textContent || "").trim();
-        var parecePilula = texto.includes("·") || texto.toLowerCase().includes("cap.");
-        if (!parecePilula) return;
-
-        el.style.opacity = "1";
-        el.style.pointerEvents = "auto";
-        el.style.zIndex = "20";
-
-        // Se o rodape entrou na tela, encosta a pilula logo acima do topo do rodape
-        if (rectRodape.top < alturaTela) {
-          var topoDesejado = Math.max(12, rectRodape.top - el.offsetHeight - 12);
-          el.style.top = topoDesejado + "px";
-          el.style.bottom = "auto";
-        } else {
-          el.style.top = "auto";
-          el.style.bottom = "";
-        }
-      }
-    });
-  }
-
-  window.addEventListener("scroll", posicionarPilula, { passive: true });
-  window.addEventListener("resize", posicionarPilula, { passive: true });
-  document.addEventListener("DOMContentLoaded", posicionarPilula);
-  setTimeout(posicionarPilula, 200);
-})();
-</script>
 
 </body>
 </html>
