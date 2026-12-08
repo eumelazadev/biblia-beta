@@ -845,7 +845,6 @@
 </div>
 
 <nav id="barra-pilula" class="barra-pilula" aria-label="Controles do cabeçalho na pílula">
-  <button type="button" id="p-ant" class="pilula-item" aria-label="Anterior">&lt;</button>
   <button type="button" id="p-versao" class="pilula-item" aria-label="Tradução">ACF</button>
   <button type="button" id="p-livro" class="pilula-item" aria-label="Livro">Livro</button>
   <button type="button" id="p-cap" class="pilula-item" aria-label="Capítulo">Cap. 1</button>
@@ -853,7 +852,6 @@
   <button type="button" id="p-fonte-menos" class="pilula-item" aria-label="Diminuir fonte">A-</button>
   <button type="button" id="p-fonte-mais" class="pilula-item" aria-label="Aumentar fonte">A+</button>
   <button type="button" id="p-tema" class="pilula-item" aria-label="Tema">Tema</button>
-  <button type="button" id="p-prox" class="pilula-item" aria-label="Próximo">&gt;</button>
 </nav>
 
 <script id="script-barra-pilula">
@@ -982,18 +980,6 @@
     if (!ev.target.closest("#gaveta-pilula") && !ev.target.closest("#barra-pilula")) {
       fecharGaveta();
     }
-  });
-
-  document.getElementById("p-ant")?.addEventListener("click", () => {
-    fecharGaveta();
-    btnAnt?.click();
-    setTimeout(espelhar, 60);
-  });
-
-  document.getElementById("p-prox")?.addEventListener("click", () => {
-    fecharGaveta();
-    btnProx?.click();
-    setTimeout(espelhar, 60);
   });
 
   pVersao?.addEventListener("click", () => alternarGaveta(selVersao, "Tradução"));
