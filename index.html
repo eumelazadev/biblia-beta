@@ -898,13 +898,48 @@
 (function () {
   const header = document.querySelector("header") || document.body;
 
-  function acharSelect(ids, padraoTexto) {
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el && el.tagName === "SELECT") return el;
+  function todosSelects() {
+    return Array.from(document.querySelectorAll("select")).filter((s) => {
+      return !s.closest("#barra-pilula") && !s.closest("#gaveta-pilula");
+    });
+  }
+
+  function acharSelectPorChave(chaves, usados) {
+    const selects = todosSelects();
+
+    for (const chave of chaves) {
+      const exato = selects.find((s) => {
+        if (usados.has(s)) return false;
+        const id = (s.id || "").toLowerCase();
+        const nome = (s.name || "").toLowerCase();
+        const aria = (s.getAttribute("aria-label") || "").toLowerCase();
+        return id === chave || nome === chave || id.includes(chave) || nome.includes(chave) || aria.includes(chave);
+      });
+      if (exato) return exato;
     }
-    const selects = Array.from(document.querySelectorAll("select"));
-    return selects.find((s) => (s.textContent || "").toLowerCase().includes(padraoTexto)) || null;
+
+    return null;
+  }
+
+  function acharSelectPorConteudo(tipo, usados) {
+    const selects = todosSelects().filter((s) => !usados.has(s));
+    for (const s of selects) {
+      const textos = Array.from(s.options || []).map((o) => (o.textContent || "").trim().toLowerCase());
+      const combinado = textos.join(" | ");
+      if (tipo === "versao" && (combinado.includes("acf") || combinado.includes("ara") || combinado.includes("nvi") || combinado.includes("almeida"))) {
+        return s;
+      }
+      if (tipo === "livro" && (combinado.includes("gênesis") || combinado.includes("genesis") || combinado.includes("mateus") || combinado.includes("salmos"))) {
+        return s;
+      }
+      if (tipo === "cap" && (combinado.includes("cap.") || combinado.includes("capítulo") || combinado.includes("capitulo"))) {
+        return s;
+      }
+      if (tipo === "ver" && (combinado.includes("vers.") || combinado.includes("versículo") || combinado.includes("versiculo"))) {
+        return s;
+      }
+    }
+    return null;
   }
 
   function acharBotao(ids, textos) {
@@ -922,11 +957,37 @@
   }
 
   function obterControles() {
+    const usados = new Set();
+    let selVersao = acharSelectPorChave(["versao", "versão", "traducao", "tradução", "biblia", "bíblia"], usados);
+    if (!selVersao) selVersao = acharSelectPorConteudo("versao", usados);
+    if (selVersao) usados.add(selVersao);
+
+    let selLivro = acharSelectPorChave(["livro", "book"], usados);
+    if (!selLivro) selLivro = acharSelectPorConteudo("livro", usados);
+    if (selLivro) usados.add(selLivro);
+
+    let selCap = acharSelectPorChave(["cap", "capitulo", "capítulo", "chapter"], usados);
+    if (!selCap) selCap = acharSelectPorConteudo("cap", usados);
+    if (selCap) usados.add(selCap);
+
+    let selVer = acharSelectPorChave(["ver", "versiculo", "versículo", "verse"], usados);
+    if (!selVer) selVer = acharSelectPorConteudo("ver", usados);
+    if (selVer) usados.add(selVer);
+
+    const restantes = todosSelects().filter((s) => !usados.has(s));
+    if (!selVersao && restantes[0]) { selVersao = restantes[0]; usados.add(selVersao); }
+    const restantes2 = todosSelects().filter((s) => !usados.has(s));
+    if (!selLivro && restantes2[0]) { selLivro = restantes2[0]; usados.add(selLivro); }
+    const restantes3 = todosSelects().filter((s) => !usados.has(s));
+    if (!selCap && restantes3[0]) { selCap = restantes3[0]; usados.add(selCap); }
+    const restantes4 = todosSelects().filter((s) => !usados.has(s));
+    if (!selVer && restantes4[0]) { selVer = restantes4[0]; usados.add(selVer); }
+
     return {
-      selVersao: acharSelect(["sel-versao", "versao", "traducao"], "acf"),
-      selLivro: acharSelect(["sel-livro", "livro"], "gênesis"),
-      selCap: acharSelect(["sel-cap", "capitulo", "cap"], "cap."),
-      selVer: acharSelect(["sel-ver", "versiculo", "vers."], "vers."),
+      selVersao,
+      selLivro,
+      selCap,
+      selVer,
       btnFonteMenos: acharBotao(["btn-fonte-menos", "fonte-menos", "diminuir-fonte", "a-"], ["a-", "-"]),
       btnFonteMais: acharBotao(["btn-fonte-mais", "fonte-mais", "aumentar-fonte", "a+"], ["a+", "+"]),
       btnTema: acharBotao(["btn-tema", "tema", "toggle-tema"], ["tema", "lua", "sol"])
@@ -944,11 +1005,19 @@
   const gavetaTitulo = document.getElementById("gaveta-titulo");
   const gavetaLista = document.getElementById("gaveta-lista");
   const gavetaFechar = document.getElementById("gaveta-fechar");
-  let selectAtualNaGaveta = null;
+  let tipoAtualNaGaveta = null;
 
   function textoSelect(sel, fallback) {
     if (!sel || !sel.selectedOptions || !sel.selectedOptions[0]) return fallback;
     return sel.selectedOptions[0].textContent.trim().split("—")[0].trim() || fallback;
+  }
+
+  function resolverSelectPorTipo(tipo, c) {
+    if (tipo === "versao") return c.selVersao;
+    if (tipo === "livro") return c.selLivro;
+    if (tipo === "cap") return c.selCap;
+    if (tipo === "ver") return c.selVer;
+    return null;
   }
 
   function rolarParaVersiculo(val) {
@@ -957,20 +1026,21 @@
     if (!num) return;
 
     const candidatos = [
-      document.getElementById(`v-${num}`),
-      document.getElementById(`vers-${num}`),
-      document.getElementById(`versiculo-${num}`),
-      document.getElementById(`verse-${num}`),
-      document.querySelector(`[data-versiculo="${num}"], [data-verse="${num}"], [data-v="${num}"]`)
+      document.getElementById("v-" + num),
+      document.getElementById("vers-" + num),
+      document.getElementById("versiculo-" + num),
+      document.getElementById("verse-" + num),
+      document.querySelector('[data-versiculo="' + num + '"], [data-verse="' + num + '"], [data-v="' + num + '"]')
     ].filter(Boolean);
 
     let alvo = candidatos[0] || null;
     if (!alvo) {
       const nos = Array.from(document.querySelectorAll("p, div, span, li, article, section"));
+      const regexNum = new RegExp("^" + num + "(?:\s|[.:)\-]|$)");
       alvo = nos.find((el) => {
         if (el.closest("#barra-pilula") || el.closest("#gaveta-pilula") || el.closest("header")) return false;
         const txt = (el.textContent || "").trim();
-        return new RegExp(`^${num}(?:\s|[.:)\-]|$)`).test(txt);
+        return regexNum.test(txt);
       }) || null;
     }
 
@@ -979,32 +1049,10 @@
     }
   }
 
-  function espelhar() {
-    const c = obterControles();
-    const livroTxt = textoSelect(c.selLivro, "Livro");
-    const capTxt = textoSelect(c.selCap, "Cap. 1");
-    if (pLeitura) pLeitura.textContent = `${livroTxt} · ${capTxt}`;
-    if (pVersao) pVersao.textContent = textoSelect(c.selVersao, (c.selVersao && c.selVersao.value) || "ACF").toUpperCase();
-    if (pLivro) pLivro.textContent = livroTxt;
-    if (pCap) pCap.textContent = capTxt;
-    if (pVer) pVer.textContent = textoSelect(c.selVer, "Vers.");
-    if (pTema && c.btnTema) {
-      const txt = (c.btnTema.textContent || "").trim();
-      pTema.textContent = txt || "Tema";
-    }
-    if (gaveta && gaveta.classList.contains("aberta") && selectAtualNaGaveta) {
-      renderizarOpcoes(selectAtualNaGaveta, gavetaTitulo ? gavetaTitulo.textContent : "Selecionar");
-    }
-  }
-
-  function fecharGaveta() {
-    gaveta?.classList.remove("aberta");
-    selectAtualNaGaveta = null;
-  }
-
-  function renderizarOpcoes(sel, rotulo) {
+  function renderizarOpcoes(tipo, rotulo) {
     if (!gaveta || !gavetaLista) return;
     const c = obterControles();
+    const sel = resolverSelectPorTipo(tipo, c);
     if (gavetaTitulo) gavetaTitulo.textContent = rotulo;
     gavetaLista.innerHTML = "";
 
@@ -1012,7 +1060,7 @@
       const vazio = document.createElement("div");
       vazio.style.padding = "8px";
       vazio.style.fontSize = "12px";
-      vazio.textContent = "Nenhuma opção disponível no momento.";
+      vazio.textContent = "Carregando opções...";
       gavetaLista.appendChild(vazio);
       return;
     }
@@ -1028,14 +1076,14 @@
       item.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        const ehVersiculo = sel === c.selVer;
+        const ehVersiculo = tipo === "ver";
         const x = window.scrollX;
         const y = window.scrollY;
         const versaoAntes = c.selVersao ? c.selVersao.value : "";
         sel.value = opt.value;
         sel.dispatchEvent(new Event("input", { bubbles: true }));
         sel.dispatchEvent(new Event("change", { bubbles: true }));
-        if (sel !== c.selVersao && c.selVersao && versaoAntes && c.selVersao.value !== versaoAntes) {
+        if (tipo !== "versao" && c.selVersao && versaoAntes && c.selVersao.value !== versaoAntes) {
           c.selVersao.value = versaoAntes;
           c.selVersao.dispatchEvent(new Event("change", { bubbles: true }));
         }
@@ -1047,20 +1095,43 @@
           } else {
             window.scrollTo(x, y);
           }
-        }, 60);
+        }, 70);
       });
       gavetaLista.appendChild(item);
     });
   }
 
-  function alternarGaveta(sel, rotulo) {
+  function espelhar() {
+    const c = obterControles();
+    const livroTxt = textoSelect(c.selLivro, "Livro");
+    const capTxt = textoSelect(c.selCap, "Cap. 1");
+    if (pLeitura) pLeitura.textContent = livroTxt + " · " + capTxt;
+    if (pVersao) pVersao.textContent = textoSelect(c.selVersao, (c.selVersao && c.selVersao.value) || "ACF").toUpperCase();
+    if (pLivro) pLivro.textContent = livroTxt;
+    if (pCap) pCap.textContent = capTxt;
+    if (pVer) pVer.textContent = textoSelect(c.selVer, "Vers.");
+    if (pTema && c.btnTema) {
+      const txt = (c.btnTema.textContent || "").trim();
+      pTema.textContent = txt || "Tema";
+    }
+    if (gaveta && gaveta.classList.contains("aberta") && tipoAtualNaGaveta) {
+      renderizarOpcoes(tipoAtualNaGaveta, gavetaTitulo ? gavetaTitulo.textContent : "Selecionar");
+    }
+  }
+
+  function fecharGaveta() {
+    gaveta?.classList.remove("aberta");
+    tipoAtualNaGaveta = null;
+  }
+
+  function alternarGaveta(tipo, rotulo) {
     if (!gaveta) return;
-    if (gaveta.classList.contains("aberta") && selectAtualNaGaveta === sel) {
+    if (gaveta.classList.contains("aberta") && tipoAtualNaGaveta === tipo) {
       fecharGaveta();
       return;
     }
-    selectAtualNaGaveta = sel;
-    renderizarOpcoes(sel, rotulo);
+    tipoAtualNaGaveta = tipo;
+    renderizarOpcoes(tipo, rotulo);
     gaveta.classList.add("aberta");
   }
 
@@ -1073,10 +1144,10 @@
     }
   });
 
-  pVersao?.addEventListener("click", () => alternarGaveta(obterControles().selVersao, "Tradução"));
-  pLivro?.addEventListener("click", () => alternarGaveta(obterControles().selLivro, "Livro"));
-  pCap?.addEventListener("click", () => alternarGaveta(obterControles().selCap, "Capítulo"));
-  pVer?.addEventListener("click", () => alternarGaveta(obterControles().selVer, "Versículo"));
+  pVersao?.addEventListener("click", () => alternarGaveta("versao", "Tradução"));
+  pLivro?.addEventListener("click", () => alternarGaveta("livro", "Livro"));
+  pCap?.addEventListener("click", () => alternarGaveta("cap", "Capítulo"));
+  pVer?.addEventListener("click", () => alternarGaveta("ver", "Versículo"));
 
   document.getElementById("p-fonte-menos")?.addEventListener("click", () => {
     const btn = obterControles().btnFonteMenos;
@@ -1094,10 +1165,7 @@
     setTimeout(espelhar, 60);
   });
 
-  const iniciais = obterControles();
-  [iniciais.selVersao, iniciais.selLivro, iniciais.selCap, iniciais.selVer].filter(Boolean).forEach((s) => {
-    s.addEventListener("change", () => setTimeout(espelhar, 60));
-  });
+  document.addEventListener("change", () => setTimeout(espelhar, 60));
 
   if (typeof MutationObserver !== "undefined") {
     const obs = new MutationObserver(espelhar);
@@ -1108,6 +1176,5 @@
   espelhar();
 })();
 </script>
-
 </body>
 </html>
