@@ -1116,5 +1116,33 @@ document.addEventListener("change", function (ev) {
 
 </script>
 <!-- PILULA-NAV-FIM -->
+
+<script id="ajuste-pilula-rodape">
+(function () {
+  function atualizarPilulaRodape() {
+    const rodape = document.querySelector("footer, .footer, .rodape");
+    const pilula = document.querySelector(".pill-nav, .barra-inferior, .floating-pill, [class*='pill'], [id*='pill']");
+    if (!rodape || !pilula) return;
+    const rectRodape = rodape.getBoundingClientRect();
+    const alturaJanela = window.innerHeight || document.documentElement.clientHeight;
+    const sobrepoe = rectRodape.top < alturaJanela - 20;
+    pilula.style.transition = "opacity 0.2s ease, transform 0.2s ease";
+    if (sobrepoe) {
+      pilula.style.opacity = "0";
+      pilula.style.pointerEvents = "none";
+      pilula.style.transform = "translateY(16px)";
+    } else {
+      pilula.style.opacity = "1";
+      pilula.style.pointerEvents = "auto";
+      pilula.style.transform = "translateY(0)";
+    }
+  }
+  window.addEventListener("scroll", atualizarPilulaRodape, { passive: true });
+  window.addEventListener("resize", atualizarPilulaRodape, { passive: true });
+  document.addEventListener("DOMContentLoaded", atualizarPilulaRodape);
+  setTimeout(atualizarPilulaRodape, 200);
+})();
+</script>
+
 </body>
 </html>
