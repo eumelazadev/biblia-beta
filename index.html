@@ -214,6 +214,18 @@
   }
 </style>
 
+
+<style id="pilula-entre-texto-e-rodape">
+  main {
+    padding-bottom: 110px !important;
+  }
+  footer.rodape {
+    position: relative !important;
+    z-index: 1 !important;
+    padding-top: 28px !important;
+  }
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -1194,38 +1206,47 @@ document.addEventListener("change", function (ev) {
 </script>
 
 
-<script id="ocultar-sobre-rodape-real">
+
+
+<script id="manter-pilula-visivel-rodape">
 (function () {
-  function ajustarSobreRodape() {
+  function posicionarPilula() {
     var rodape = document.querySelector("footer.rodape");
     if (!rodape) return;
     var rectRodape = rodape.getBoundingClientRect();
     var alturaTela = window.innerHeight || document.documentElement.clientHeight;
-    var rodapeVisivel = rectRodape.top < alturaTela - 10;
-
-    var btnTopo = document.getElementById("btn-voltar-topo");
-    if (btnTopo) {
-      btnTopo.style.opacity = rodapeVisivel ? "0" : "";
-      btnTopo.style.pointerEvents = rodapeVisivel ? "none" : "";
-    }
 
     document.querySelectorAll("body *").forEach(function (el) {
       if (el === rodape || rodape.contains(el)) return;
+      var id = (el.id || "").toLowerCase();
+      if (id === "btn-voltar-topo") return;
       var cs = window.getComputedStyle(el);
       if (cs.position === "fixed" || cs.position === "sticky") {
-        var bottomVal = parseFloat(cs.bottom);
-        if (!Number.isNaN(bottomVal) && bottomVal >= 0 && bottomVal < 140) {
-          el.style.opacity = rodapeVisivel ? "0" : "";
-          el.style.pointerEvents = rodapeVisivel ? "none" : "";
+        var texto = (el.textContent || "").trim();
+        var parecePilula = texto.includes("·") || texto.toLowerCase().includes("cap.");
+        if (!parecePilula) return;
+
+        el.style.opacity = "1";
+        el.style.pointerEvents = "auto";
+        el.style.zIndex = "20";
+
+        // Se o rodape entrou na tela, encosta a pilula logo acima do topo do rodape
+        if (rectRodape.top < alturaTela) {
+          var topoDesejado = Math.max(12, rectRodape.top - el.offsetHeight - 12);
+          el.style.top = topoDesejado + "px";
+          el.style.bottom = "auto";
+        } else {
+          el.style.top = "auto";
+          el.style.bottom = "";
         }
       }
     });
   }
 
-  window.addEventListener("scroll", ajustarSobreRodape, { passive: true });
-  window.addEventListener("resize", ajustarSobreRodape, { passive: true });
-  document.addEventListener("DOMContentLoaded", ajustarSobreRodape);
-  setTimeout(ajustarSobreRodape, 200);
+  window.addEventListener("scroll", posicionarPilula, { passive: true });
+  window.addEventListener("resize", posicionarPilula, { passive: true });
+  document.addEventListener("DOMContentLoaded", posicionarPilula);
+  setTimeout(posicionarPilula, 200);
 })();
 </script>
 
