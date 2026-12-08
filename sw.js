@@ -1,7 +1,7 @@
-/* Service Worker — Bíblia Sagrada PWA (eumelazadev / elafullstack)
+/* Service Worker - Bíblia Sagrada PWA (eumelazadev / elafullstack)
    Cache dos recursos essenciais para uso offline. */
 
-var CACHE_NAME = 'biblia-elafullstack-v2';
+var CACHE_NAME = 'biblia-elafullstack-20261207234857';
 
 var RECURSOS_ESSENCIAIS = [
   './',
@@ -45,13 +45,15 @@ self.addEventListener('activate', function (evento) {
 
 self.addEventListener('fetch', function (evento) {
   var requisicao = evento.request;
-
   if (requisicao.method !== 'GET') { return; }
 
   var url = new URL(requisicao.url);
   if (url.origin !== self.location.origin) { return; }
 
-  if (url.pathname.indexOf('.json') !== -1) {
+  var ehJson = url.pathname.indexOf('.json') !== -1;
+  var ehHtmlOuNavegacao = requisicao.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+
+  if (ehJson || ehHtmlOuNavegacao) {
     evento.respondWith(
       fetch(requisicao)
         .then(function (resposta) {
@@ -64,7 +66,13 @@ self.addEventListener('fetch', function (evento) {
           return resposta;
         })
         .catch(function () {
-          return caches.match(requisicao);
+          return caches.match(requisicao, { ignoreSearch: true }).then(function (cachedo) {
+            if (cachedo) { return cachedo; }
+            if (requisicao.mode === 'navigate') {
+              return caches.match('./index.html');
+            }
+            return undefined;
+          });
         })
     );
     return;
@@ -72,8 +80,8 @@ self.addEventListener('fetch', function (evento) {
 
   evento.respondWith(
     caches.match(requisicao, { ignoreSearch: true })
-      .then(function (cacheado) {
-        if (cacheado) { return cacheado; }
+      .then(function (cachedo) {
+        if (cachedo) { return cachedo; }
         return fetch(requisicao)
           .then(function (resposta) {
             if (resposta && resposta.ok) {
@@ -83,12 +91,6 @@ self.addEventListener('fetch', function (evento) {
               });
             }
             return resposta;
-          })
-          .catch(function () {
-            if (requisicao.mode === 'navigate') {
-              return caches.match('./index.html');
-            }
-            return undefined;
           });
       })
   );
