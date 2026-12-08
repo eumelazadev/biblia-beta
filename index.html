@@ -699,10 +699,21 @@
     width: min(360px, calc(100vw - 24px));
     backdrop-filter: blur(10px);
   }
+  #pilula-gaveta {
+    box-sizing: border-box;
+    overflow: hidden;
+  }
   #pilula-gaveta.aberta {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
+  }
+  #pilula-gaveta select,
+  #pilula-gaveta button,
+  #pilula-gaveta .pilula-acoes {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
   }
   #pilula-gaveta select,
   #pilula-gaveta button {
@@ -714,6 +725,10 @@
     color: #fff;
     padding: 8px 10px;
     min-height: 38px;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   #pilula-gaveta .pilula-acoes {
     grid-column: 1 / -1;
