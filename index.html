@@ -193,6 +193,12 @@
 
 
 
+
+
+
+
+
+
 <style id="estilo-barra-pilula">
   body {
     padding-bottom: 88px;
@@ -209,7 +215,7 @@
     display: none;
     flex-direction: column;
     border-radius: 18px;
-    background: rgba(24, 24, 28, 0.97);
+    background: rgba(24, 24, 28, 0.96);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -282,23 +288,39 @@
     max-width: calc(100vw - 12px);
     padding: 5px 8px;
     border-radius: 999px;
-    background: rgba(24, 24, 28, 0.94);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    background: rgba(24, 24, 28, 0.42);
+    color: #1c1b18;
+    border: 1px solid rgba(28, 27, 24, 0.18);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     font-size: 12px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  body.dark .barra-pilula,
+  body.escuro .barra-pilula,
+  [data-theme="dark"] .barra-pilula {
+    background: rgba(24, 24, 28, 0.48);
+    color: #f4f4f6;
+    border-color: rgba(255, 255, 255, 0.18);
   }
 
   .barra-pilula::-webkit-scrollbar {
     display: none;
   }
 
+  .pilula-leitura {
+    padding: 0 8px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .pilula-item {
     border: 0;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.26);
     color: inherit;
     font: inherit;
     height: 30px;
@@ -313,7 +335,7 @@
   }
 
   .pilula-item:active {
-    background: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.45);
   }
 
   @media (orientation: landscape) and (max-height: 520px) {
@@ -836,6 +858,27 @@
 
 
 
+  <div id="gaveta-lista" class="gaveta-lista"></div>
+</div>
+
+
+
+
+  <div id="gaveta-lista" class="gaveta-lista"></div>
+</div>
+
+
+
+
+      <button type="button" id="gaveta-fechar" class="gaveta-btn">Fechar</button>
+    </div>
+  </div>
+  <div id="gaveta-lista" class="gaveta-lista"></div>
+</div>
+
+
+
+
 <div id="gaveta-pilula" class="gaveta-pilula" role="dialog" aria-label="Seleção rápida">
   <div class="gaveta-topo">
     <span id="gaveta-titulo">Selecionar</span>
@@ -845,6 +888,7 @@
 </div>
 
 <nav id="barra-pilula" class="barra-pilula" aria-label="Controles do cabeçalho na pílula">
+  <span id="p-leitura" class="pilula-leitura" aria-live="polite">Gênesis · Cap. 1</span>
   <button type="button" id="p-versao" class="pilula-item" aria-label="Tradução">ACF</button>
   <button type="button" id="p-livro" class="pilula-item" aria-label="Livro">Livro</button>
   <button type="button" id="p-cap" class="pilula-item" aria-label="Capítulo">Cap. 1</button>
@@ -886,12 +930,11 @@
   const selCap = acharSelect(["sel-cap", "capitulo", "cap"], "cap.");
   const selVer = acharSelect(["sel-ver", "versiculo", "vers."], "vers.");
 
-  const btnAnt = acharBotao(["btn-ant", "ant", "anterior"], ["<", "anterior"]);
-  const btnProx = acharBotao(["btn-prox", "prox", "proximo", "próximo"], [">", "próximo", "proximo"]);
   const btnFonteMenos = acharBotao(["btn-fonte-menos", "fonte-menos", "diminuir-fonte"], ["a-"]);
   const btnFonteMais = acharBotao(["btn-fonte-mais", "fonte-mais", "aumentar-fonte"], ["a+"]);
   const btnTema = acharBotao(["btn-tema", "tema", "toggle-tema"], ["tema", "lua", "sol"]);
 
+  const pLeitura = document.getElementById("p-leitura");
   const pVersao = document.getElementById("p-versao");
   const pLivro = document.getElementById("p-livro");
   const pCap = document.getElementById("p-cap");
@@ -909,10 +952,41 @@
     return sel.selectedOptions[0].textContent.trim().split("—")[0].trim() || fallback;
   }
 
+  function rolarParaVersiculo(val) {
+    const numMatch = String(val || "").match(/\d+/);
+    const num = numMatch ? numMatch[0] : String(val || "").trim();
+    if (!num) return;
+
+    const candidatos = [
+      document.getElementById(`v-${num}`),
+      document.getElementById(`vers-${num}`),
+      document.getElementById(`versiculo-${num}`),
+      document.getElementById(`verse-${num}`),
+      document.querySelector(`[data-versiculo="${num}"], [data-verse="${num}"], [data-v="${num}"]`)
+    ].filter(Boolean);
+
+    let alvo = candidatos[0] || null;
+    if (!alvo) {
+      const nos = Array.from(document.querySelectorAll("p, div, span, li, article, section"));
+      alvo = nos.find((el) => {
+        if (el.closest("#barra-pilula") || el.closest("#gaveta-pilula") || el.closest("header")) return false;
+        const txt = (el.textContent || "").trim();
+        return new RegExp(`^${num}(?:\s|[.:)\-]|$)`).test(txt);
+      }) || null;
+    }
+
+    if (alvo) {
+      alvo.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
   function espelhar() {
+    const livroTxt = textoSelect(selLivro, "Livro");
+    const capTxt = textoSelect(selCap, "Cap. 1");
+    if (pLeitura) pLeitura.textContent = `${livroTxt} · ${capTxt}`;
     if (pVersao) pVersao.textContent = textoSelect(selVersao, (selVersao && selVersao.value) || "ACF").toUpperCase();
-    if (pLivro) pLivro.textContent = textoSelect(selLivro, "Livro");
-    if (pCap) pCap.textContent = textoSelect(selCap, "Cap.");
+    if (pLivro) pLivro.textContent = livroTxt;
+    if (pCap) pCap.textContent = capTxt;
     if (pVer) pVer.textContent = textoSelect(selVer, "Vers.");
     if (pTema && btnTema) {
       const txt = (btnTema.textContent || "").trim();
@@ -943,10 +1017,12 @@
       item.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        const ehVersiculo = sel === selVer;
         const x = window.scrollX;
         const y = window.scrollY;
         const versaoAntes = selVersao ? selVersao.value : "";
         sel.value = opt.value;
+        sel.dispatchEvent(new Event("input", { bubbles: true }));
         sel.dispatchEvent(new Event("change", { bubbles: true }));
         if (sel !== selVersao && selVersao && versaoAntes && selVersao.value !== versaoAntes) {
           selVersao.value = versaoAntes;
@@ -955,8 +1031,12 @@
         fecharGaveta();
         setTimeout(() => {
           espelhar();
-          window.scrollTo(x, y);
-        }, 50);
+          if (ehVersiculo) {
+            rolarParaVersiculo(opt.value);
+          } else {
+            window.scrollTo(x, y);
+          }
+        }, 60);
       });
       gavetaLista.appendChild(item);
     });
