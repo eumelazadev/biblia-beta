@@ -757,6 +757,13 @@
     cursor: pointer;
   }
 </style>
+<style id="pilula-sem-cap-ant">
+  #pilula-cap-ant,
+  button[id*="cap-ant"],
+  button[id*="cap_ant"] {
+    display: none !important;
+  }
+</style>
 <style id="pilula-gaveta-contraste">
   #pilula-gaveta.aberta {
     display: grid !important;
@@ -864,7 +871,7 @@
     <select id="pilula-sel-cap" aria-label="Capítulo"></select>
     <select id="pilula-sel-ver" aria-label="Versículo"></select>
     <div class="pilula-acoes">
-      <button type="button" id="pilula-cap-ant">Cap. ant.</button>
+      
       <button type="button" id="pilula-cap-prox">Próx. cap.</button>
       <button type="button" id="pilula-fechar">Fechar</button>
     </div>
