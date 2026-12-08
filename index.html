@@ -672,5 +672,234 @@
 })();
 </script>
 
+<!-- PILULA-NAV-INICIO -->
+<style>
+  #pilula-nav-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    max-width: calc(100vw - 24px);
+  }
+  #pilula-gaveta {
+    display: none;
+    pointer-events: auto;
+    background: rgba(24, 24, 28, 0.96);
+    color: #f5f5f7;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    width: min(360px, calc(100vw - 24px));
+    backdrop-filter: blur(10px);
+  }
+  #pilula-gaveta.aberta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #pilula-gaveta select,
+  #pilula-gaveta button {
+    font: inherit;
+    font-size: 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    padding: 8px 10px;
+    min-height: 38px;
+  }
+  #pilula-gaveta .pilula-acoes {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  #pilula-gaveta .pilula-acoes button {
+    flex: 1;
+    cursor: pointer;
+  }
+  #pilula-botao {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(24, 24, 28, 0.94);
+    color: #f5f5f7;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+  }
+</style>
+<div id="pilula-nav-wrap" aria-live="polite">
+  <div id="pilula-gaveta" role="region" aria-label="Navegação rápida">
+    <select id="pilula-sel-versao" aria-label="Tradução"></select>
+    <select id="pilula-sel-livro" aria-label="Livro"></select>
+    <select id="pilula-sel-cap" aria-label="Capítulo"></select>
+    <select id="pilula-sel-ver" aria-label="Versículo"></select>
+    <div class="pilula-acoes">
+      <button type="button" id="pilula-cap-ant">Cap. ant.</button>
+      <button type="button" id="pilula-cap-prox">Próx. cap.</button>
+      <button type="button" id="pilula-fechar">Fechar</button>
+    </div>
+  </div>
+  <button type="button" id="pilula-botao" aria-expanded="false" aria-controls="pilula-gaveta">
+    <span id="pilula-resumo">Carregando...</span>
+  </button>
+</div>
+<script>
+(function () {
+  function localizarSelects() {
+    var selects = Array.prototype.slice.call(document.querySelectorAll("select")).filter(function (s) {
+      return s.id && s.id.indexOf("pilula-sel-") !== 0;
+    });
+    var mapa = { versao: null, livro: null, cap: null, ver: null };
+    selects.forEach(function (sel) {
+      var chave = (sel.id || "").toLowerCase();
+      var primeiroTexto = (sel.options[0] && sel.options[0].textContent || "").toLowerCase();
+      if (!mapa.versao && (chave.indexOf("versao") !== -1 || chave.indexOf("trad") !== -1 || /acf|nvi|kja|ara|arc/i.test(primeiroTexto))) {
+        mapa.versao = sel;
+      } else if (!mapa.livro && (chave.indexOf("livro") !== -1 || chave.indexOf("book") !== -1)) {
+        mapa.livro = sel;
+      } else if (!mapa.cap && (chave.indexOf("cap") !== -1 || chave.indexOf("chap") !== -1)) {
+        mapa.cap = sel;
+      } else if (!mapa.ver && (chave.indexOf("ver") !== -1)) {
+        mapa.ver = sel;
+      }
+    });
+    var restantes = selects.filter(function (s) {
+      return s !== mapa.versao && s !== mapa.livro && s !== mapa.cap && s !== mapa.ver;
+    });
+    if (!mapa.livro && restantes[0]) mapa.livro = restantes.shift();
+    if (!mapa.cap && restantes[0]) mapa.cap = restantes.shift();
+    if (!mapa.ver && restantes[0]) mapa.ver = restantes.shift();
+    return mapa;
+  }
+
+  function copiarOpcoes(origem, destino) {
+    if (!origem || !destino) return;
+    destino.innerHTML = "";
+    Array.prototype.forEach.call(origem.options, function (opt) {
+      var novo = document.createElement("option");
+      novo.value = opt.value;
+      novo.textContent = opt.textContent;
+      destino.appendChild(novo);
+    });
+    destino.value = origem.value;
+  }
+
+  function dispararChange(el) {
+    if (!el) return;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  var btn = document.getElementById("pilula-botao");
+  var gaveta = document.getElementById("pilula-gaveta");
+  var resumo = document.getElementById("pilula-resumo");
+  var selVersao = document.getElementById("pilula-sel-versao");
+  var selLivro = document.getElementById("pilula-sel-livro");
+  var selCap = document.getElementById("pilula-sel-cap");
+  var selVer = document.getElementById("pilula-sel-ver");
+  var btnAnt = document.getElementById("pilula-cap-ant");
+  var btnProx = document.getElementById("pilula-cap-prox");
+  var btnFechar = document.getElementById("pilula-fechar");
+
+  function sincronizar() {
+    var orig = localizarSelects();
+    copiarOpcoes(orig.versao, selVersao);
+    copiarOpcoes(orig.livro, selLivro);
+    copiarOpcoes(orig.cap, selCap);
+    copiarOpcoes(orig.ver, selVer);
+
+    var txtLivro = (orig.livro && orig.livro.selectedOptions && orig.livro.selectedOptions[0]) ? orig.livro.selectedOptions[0].textContent : "";
+    var txtCap = (orig.cap && orig.cap.selectedOptions && orig.cap.selectedOptions[0]) ? orig.cap.selectedOptions[0].textContent : "";
+    var txtVer = (orig.ver && orig.ver.selectedOptions && orig.ver.selectedOptions[0]) ? orig.ver.selectedOptions[0].textContent : "";
+    var partes = [txtLivro, txtCap, txtVer].filter(Boolean);
+    resumo.textContent = partes.length ? partes.join(" · ") : "Navegar";
+  }
+
+  btn.addEventListener("click", function () {
+    sincronizar();
+    var vaiAbrir = !gaveta.classList.contains("aberta");
+    gaveta.classList.toggle("aberta", vaiAbrir);
+    btn.setAttribute("aria-expanded", String(vaiAbrir));
+  });
+
+  btnFechar.addEventListener("click", function () {
+    gaveta.classList.remove("aberta");
+    btn.setAttribute("aria-expanded", "false");
+  });
+
+  selVersao.addEventListener("change", function () {
+    var orig = localizarSelects();
+    if (orig.versao) { orig.versao.value = selVersao.value; dispararChange(orig.versao); }
+    setTimeout(sincronizar, 80);
+  });
+
+  selLivro.addEventListener("change", function () {
+    var orig = localizarSelects();
+    if (orig.livro) { orig.livro.value = selLivro.value; dispararChange(orig.livro); }
+    setTimeout(sincronizar, 80);
+  });
+
+  selCap.addEventListener("change", function () {
+    var orig = localizarSelects();
+    if (orig.cap) { orig.cap.value = selCap.value; dispararChange(orig.cap); }
+    setTimeout(sincronizar, 80);
+  });
+
+  selVer.addEventListener("change", function () {
+    var orig = localizarSelects();
+    if (orig.ver) { orig.ver.value = selVer.value; dispararChange(orig.ver); }
+    setTimeout(sincronizar, 80);
+  });
+
+  btnAnt.addEventListener("click", function () {
+    var orig = localizarSelects();
+    if (!orig.cap) return;
+    var idx = orig.cap.selectedIndex;
+    if (idx > 0) {
+      orig.cap.selectedIndex = idx - 1;
+      dispararChange(orig.cap);
+      setTimeout(sincronizar, 80);
+    }
+  });
+
+  btnProx.addEventListener("click", function () {
+    var orig = localizarSelects();
+    if (!orig.cap) return;
+    var idx = orig.cap.selectedIndex;
+    if (idx >= 0 && idx < orig.cap.options.length - 1) {
+      orig.cap.selectedIndex = idx + 1;
+      dispararChange(orig.cap);
+      setTimeout(sincronizar, 80);
+    }
+  });
+
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.tagName === "SELECT" && ev.target.id.indexOf("pilula-sel-") !== 0) {
+      sincronizar();
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(sincronizar, 150); });
+  } else {
+    setTimeout(sincronizar, 150);
+  }
+})();
+</script>
+<!-- PILULA-NAV-FIM -->
 </body>
 </html>
