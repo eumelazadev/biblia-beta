@@ -757,6 +757,23 @@
     cursor: pointer;
   }
 </style>
+<style id="pilula-cor-topo-borda">
+  #pilula-nav-wrap {
+    bottom: 8px !important;
+    transition: transform 0.14s ease-out, opacity 0.2s ease, background-color 0.2s ease;
+    will-change: transform;
+  }
+  #pilula-botao {
+    background: var(--pilula-bg, rgba(24, 24, 28, 0.96)) !important;
+    color: var(--pilula-fg, #ffffff) !important;
+    border-color: var(--pilula-borda, rgba(255, 255, 255, 0.22)) !important;
+  }
+  #pilula-gaveta {
+    background: var(--pilula-gaveta-bg, rgba(24, 24, 28, 0.98)) !important;
+    color: var(--pilula-fg, #ffffff) !important;
+    border-color: var(--pilula-borda, rgba(255, 255, 255, 0.22)) !important;
+  }
+</style>
 <style id="pilula-rolagem-resumo">
   #pilula-gaveta,
   #pilula-gaveta *,
@@ -974,6 +991,104 @@
     setTimeout(sincronizar, 150);
   }
 })();
+
+  (function () {
+    var wrap = document.getElementById("pilula-nav-wrap");
+    var gavetaEl = document.getElementById("pilula-gaveta");
+    if (!wrap) return;
+
+    function parseCorRgb(cor) {
+      if (!cor) return null;
+      var m = cor.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (!m) return null;
+      return { r: parseInt(m[1], 10), g: parseInt(m[2], 10), b: parseInt(m[3], 10) };
+    }
+
+    function corVisivel(el) {
+      if (!el) return null;
+      var bg = getComputedStyle(el).backgroundColor;
+      var rgb = parseCorRgb(bg);
+      if (!rgb) return null;
+      var alphaMatch = bg.match(/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([\d.]+)\s*\)/i);
+      if (alphaMatch && parseFloat(alphaMatch[1]) === 0) return null;
+      return rgb;
+    }
+
+    function aplicarCorDoTopo() {
+      var candidatos = [
+        document.querySelector("header"),
+        document.querySelector(".header"),
+        document.querySelector(".topbar"),
+        document.querySelector(".topo"),
+        document.querySelector("nav")
+      ];
+      var rgb = null;
+      for (var i = 0; i < candidatos.length; i++) {
+        rgb = corVisivel(candidatos[i]);
+        if (rgb) break;
+      }
+      if (!rgb) return;
+
+      var lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+      var fg = lum > 0.58 ? "#141418" : "#ffffff";
+      var borda = lum > 0.58 ? "rgba(0, 0, 0, 0.22)" : "rgba(255, 255, 255, 0.25)";
+
+      wrap.style.setProperty("--pilula-bg", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.96)");
+      wrap.style.setProperty("--pilula-gaveta-bg", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.98)");
+      wrap.style.setProperty("--pilula-fg", fg);
+      wrap.style.setProperty("--pilula-borda", borda);
+    }
+
+    function localizarRodape() {
+      return document.querySelector("footer") ||
+             document.querySelector(".footer") ||
+             document.querySelector("#footer") ||
+             document.querySelector("[class*='rodape']") ||
+             document.querySelector("[id*='rodape']");
+    }
+
+    function posicionarAcimaDoRodape() {
+      wrap.classList.remove("pilula-oculta-no-fim");
+      var rodape = localizarRodape();
+      var margemBase = 8;
+      var deslocamento = 0;
+
+      if (rodape) {
+        var rectRodape = rodape.getBoundingClientRect();
+        var alturaWrap = wrap.getBoundingClientRect().height || 40;
+        var topoIdealDaPilula = window.innerHeight - margemBase - alturaWrap;
+        // Se o topo do rodapé subiu acima da posição inferior da pílula, encosta logo acima dele
+        if (rectRodape.top < topoIdealDaPilula + alturaWrap) {
+          var alvoTopoPilula = rectRodape.top - alturaWrap - 6;
+          var delta = topoIdealDaPilula - alvoTopoPilula;
+          if (delta > 0) {
+            deslocamento = -delta;
+          }
+        }
+      }
+
+      wrap.style.transform = "translateX(-50%) translateY(" + deslocamento + "px)";
+    }
+
+    aplicarCorDoTopo();
+    posicionarAcimaDoRodape();
+
+    window.addEventListener("scroll", posicionarAcimaDoRodape, { passive: true });
+    window.addEventListener("resize", function () {
+      aplicarCorDoTopo();
+      posicionarAcimaDoRodape();
+    }, { passive: true });
+
+    if (gavetaEl) {
+      var obs = new MutationObserver(posicionarAcimaDoRodape);
+      obs.observe(gavetaEl, { attributes: true, attributeFilter: ["class"] });
+    }
+    setTimeout(function () {
+      aplicarCorDoTopo();
+      posicionarAcimaDoRodape();
+    }, 300);
+  })();
+
 </script>
 <!-- PILULA-NAV-FIM -->
 </body>
