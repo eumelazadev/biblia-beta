@@ -186,6 +186,106 @@
     .rodape p { margin: 4px 0; overflow-wrap: break-word; }
     .rodape strong { color: var(--destaque-suave); }
   </style>
+
+<style id="estilo-barra-pilula">
+  body {
+    padding-bottom: 92px;
+  }
+
+  .barra-pilula {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 16px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(24, 24, 28, 0.92);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(10px);
+    font-size: 13px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .barra-pilula::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pilula-btn,
+  .pilula-info {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pilula-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .pilula-btn:active {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .pilula-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pilula-versao {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    text-transform: uppercase;
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    body {
+      padding-bottom: 68px;
+    }
+
+    .barra-pilula {
+      bottom: calc(6px + env(safe-area-inset-bottom));
+      padding: 4px 8px;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .pilula-btn {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+    }
+  }
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -669,6 +769,104 @@
 
   window.addEventListener("scroll", atualizarBotaoTopo, { passive: true });
   atualizarBotaoTopo();
+})();
+</script>
+
+
+<nav id="barra-pilula" class="barra-pilula" aria-label="Navegação rápida na pílula">
+  <button type="button" id="pilula-ant" class="pilula-btn" title="Capítulo anterior" aria-label="Capítulo anterior">‹</button>
+  <button type="button" id="pilula-info" class="pilula-info" title="Livro, capítulo e tradução">
+    <span id="pilula-ref">Bíblia</span>
+    <span id="pilula-versao" class="pilula-versao">ACF</span>
+  </button>
+  <button type="button" id="pilula-prox" class="pilula-btn" title="Próximo capítulo" aria-label="Próximo capítulo">›</button>
+  <button type="button" id="pilula-cima" class="pilula-btn" title="Rolar para cima" aria-label="Rolar para cima">↑</button>
+  <button type="button" id="pilula-baixo" class="pilula-btn" title="Rolar para baixo" aria-label="Rolar para baixo">↓</button>
+  <button type="button" id="pilula-esq" class="pilula-btn" title="Rolar para a esquerda" aria-label="Rolar para a esquerda">←</button>
+  <button type="button" id="pilula-dir" class="pilula-btn" title="Rolar para a direita" aria-label="Rolar para a direita">→</button>
+</nav>
+
+<script id="script-barra-pilula">
+(function () {
+  const elRef = document.getElementById("pilula-ref");
+  const elVersao = document.getElementById("pilula-versao");
+  const selVersao = document.getElementById("sel-versao");
+  const selLivro = document.getElementById("sel-livro");
+  const btnAnt = document.getElementById("btn-ant");
+  const btnProx = document.getElementById("btn-prox");
+  const tituloCap = document.getElementById("titulo-capitulo");
+  const subVersao = document.getElementById("subtitulo-versao");
+  const statusEl = document.getElementById("status");
+
+  function sincronizarPilula() {
+    const livroNome =
+      (selLivro && selLivro.selectedOptions && selLivro.selectedOptions[0] && selLivro.selectedOptions[0].textContent.trim()) ||
+      (tituloCap && tituloCap.textContent.trim()) ||
+      "Leitura";
+
+    const textoTitulo = tituloCap ? tituloCap.textContent.trim() : "";
+    const statusTexto = statusEl ? statusEl.textContent.trim() : "";
+    const matchCap = textoTitulo.match(/(?:cap[ií]tulo\s*)?(\d+)\s*$/i) || statusTexto.match(/(?:cap[ií]tulo\s*)?(\d+)/i);
+    const capNum = matchCap ? matchCap[1] : "";
+
+    if (elRef) {
+      elRef.textContent = capNum && !livroNome.includes(capNum) ? `${livroNome} ${capNum}` : livroNome;
+    }
+
+    const versaoAtiva =
+      (selVersao && selVersao.value) ||
+      (subVersao && subVersao.textContent.trim().split(/\s+/)[0]) ||
+      "";
+
+    if (elVersao && versaoAtiva) {
+      elVersao.textContent = versaoAtiva.toUpperCase();
+    }
+  }
+
+  document.getElementById("pilula-ant")?.addEventListener("click", () => {
+    btnAnt?.click();
+    setTimeout(sincronizarPilula, 60);
+  });
+
+  document.getElementById("pilula-prox")?.addEventListener("click", () => {
+    btnProx?.click();
+    setTimeout(sincronizarPilula, 60);
+  });
+
+  document.getElementById("pilula-info")?.addEventListener("click", () => {
+    if (selVersao) {
+      selVersao.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    selLivro?.focus();
+  });
+
+  document.getElementById("pilula-cima")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("pilula-baixo")?.addEventListener("click", () => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+  });
+
+  document.getElementById("pilula-esq")?.addEventListener("click", () => {
+    window.scrollBy({ left: -180, behavior: "smooth" });
+  });
+
+  document.getElementById("pilula-dir")?.addEventListener("click", () => {
+    window.scrollBy({ left: 180, behavior: "smooth" });
+  });
+
+  selVersao?.addEventListener("change", () => setTimeout(sincronizarPilula, 60));
+  selLivro?.addEventListener("change", () => setTimeout(sincronizarPilula, 60));
+
+  const alvos = [tituloCap, subVersao, statusEl].filter(Boolean);
+  if (alvos.length && typeof MutationObserver !== "undefined") {
+    const obs = new MutationObserver(sincronizarPilula);
+    alvos.forEach((el) => obs.observe(el, { childList: true, characterData: true, subtree: true }));
+  }
+
+  window.addEventListener("load", sincronizarPilula);
+  sincronizarPilula();
 })();
 </script>
 
