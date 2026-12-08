@@ -872,7 +872,6 @@
     <select id="pilula-sel-ver" aria-label="Versículo"></select>
     <div class="pilula-acoes">
       
-      <button type="button" id="pilula-cap-prox">Próx. cap.</button>
       <button type="button" id="pilula-fechar">Fechar</button>
     </div>
   </div>
@@ -999,19 +998,7 @@
       setTimeout(sincronizar, 80);
     }
   });
-
-  btnProx.addEventListener("click", function () {
-    var orig = localizarSelects();
-    if (!orig.cap) return;
-    var idx = orig.cap.selectedIndex;
-    if (idx >= 0 && idx < orig.cap.options.length - 1) {
-      orig.cap.selectedIndex = idx + 1;
-      dispararChange(orig.cap);
-      setTimeout(sincronizar, 80);
-    }
-  });
-
-  document.addEventListener("change", function (ev) {
+document.addEventListener("change", function (ev) {
     if (ev.target && ev.target.tagName === "SELECT" && ev.target.id.indexOf("pilula-sel-") !== 0) {
       sincronizar();
     }
