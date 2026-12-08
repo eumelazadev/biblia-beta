@@ -199,17 +199,18 @@
     bottom: calc(58px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     z-index: 1000;
-    width: min(420px, calc(100vw - 16px));
-    max-height: 46vh;
+    width: min(440px, calc(100vw - 16px));
+    max-height: 50vh;
     display: none;
     flex-direction: column;
     border-radius: 18px;
-    background: rgba(24, 24, 28, 0.96);
+    background: rgba(24, 24, 28, 0.97);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(12px);
     overflow: hidden;
+    --gaveta-fonte: 13px;
   }
 
   .gaveta-pilula.aberta {
@@ -220,11 +221,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 8px 12px;
     font-size: 12px;
     font-weight: 700;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     flex-shrink: 0;
+  }
+
+  .gaveta-acoes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gaveta-btn-fonte {
+    border: 0;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   .gaveta-fechar {
@@ -239,7 +258,7 @@
 
   .gaveta-lista {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
     gap: 6px;
     padding: 8px;
     overflow-y: auto;
@@ -255,8 +274,9 @@
     background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
     border-radius: 10px;
-    padding: 8px 10px;
-    font-size: 12px;
+    padding: 9px 10px;
+    font-size: var(--gaveta-fonte, 13px);
+    line-height: 1.25;
     text-align: left;
     cursor: pointer;
   }
@@ -874,11 +894,14 @@
   <div id="gaveta-lista" class="gaveta-lista"></div>
 </div>
 
-
 <div id="gaveta-pilula" class="gaveta-pilula" role="dialog" aria-label="Seleção rápida">
   <div class="gaveta-topo">
     <span id="gaveta-titulo">Selecionar</span>
-    <button type="button" id="gaveta-fechar" class="gaveta-fechar">Fechar</button>
+    <div class="gaveta-acoes">
+      <button type="button" id="gaveta-fonte-menos" class="gaveta-btn-fonte" aria-label="Diminuir fonte da lista">A-</button>
+      <button type="button" id="gaveta-fonte-mais" class="gaveta-btn-fonte" aria-label="Aumentar fonte da lista">A+</button>
+      <button type="button" id="gaveta-fechar" class="gaveta-fechar">Fechar</button>
+    </div>
   </div>
   <div id="gaveta-lista" class="gaveta-lista"></div>
 </div>
@@ -896,7 +919,10 @@
 
 <script id="script-barra-pilula">
 (function () {
-  const header = document.querySelector("header") || document.body;
+  const CHAVE_FONTE_GAVETA = "pilula_gaveta_fonte_px";
+  let tamFonteGaveta = parseInt(localStorage.getItem(CHAVE_FONTE_GAVETA) || "14", 10);
+  if (Number.isNaN(tamFonteGaveta)) tamFonteGaveta = 14;
+  tamFonteGaveta = Math.max(11, Math.min(22, tamFonteGaveta));
 
   function todosSelects() {
     return Array.from(document.querySelectorAll("select")).filter((s) => {
@@ -906,18 +932,16 @@
 
   function acharSelectPorChave(chaves, usados) {
     const selects = todosSelects();
-
     for (const chave of chaves) {
-      const exato = selects.find((s) => {
+      const achado = selects.find((s) => {
         if (usados.has(s)) return false;
         const id = (s.id || "").toLowerCase();
         const nome = (s.name || "").toLowerCase();
         const aria = (s.getAttribute("aria-label") || "").toLowerCase();
         return id === chave || nome === chave || id.includes(chave) || nome.includes(chave) || aria.includes(chave);
       });
-      if (exato) return exato;
+      if (achado) return achado;
     }
-
     return null;
   }
 
@@ -974,14 +998,11 @@
     if (!selVer) selVer = acharSelectPorConteudo("ver", usados);
     if (selVer) usados.add(selVer);
 
-    const restantes = todosSelects().filter((s) => !usados.has(s));
-    if (!selVersao && restantes[0]) { selVersao = restantes[0]; usados.add(selVersao); }
-    const restantes2 = todosSelects().filter((s) => !usados.has(s));
-    if (!selLivro && restantes2[0]) { selLivro = restantes2[0]; usados.add(selLivro); }
-    const restantes3 = todosSelects().filter((s) => !usados.has(s));
-    if (!selCap && restantes3[0]) { selCap = restantes3[0]; usados.add(selCap); }
-    const restantes4 = todosSelects().filter((s) => !usados.has(s));
-    if (!selVer && restantes4[0]) { selVer = restantes4[0]; usados.add(selVer); }
+    const ordem = todosSelects();
+    if (!selVersao && ordem[0] && !usados.has(ordem[0])) { selVersao = ordem[0]; usados.add(selVersao); }
+    if (!selLivro && ordem[1] && !usados.has(ordem[1])) { selLivro = ordem[1]; usados.add(selLivro); }
+    if (!selCap && ordem[2] && !usados.has(ordem[2])) { selCap = ordem[2]; usados.add(selCap); }
+    if (!selVer && ordem[3] && !usados.has(ordem[3])) { selVer = ordem[3]; usados.add(selVer); }
 
     return {
       selVersao,
@@ -1005,7 +1026,30 @@
   const gavetaTitulo = document.getElementById("gaveta-titulo");
   const gavetaLista = document.getElementById("gaveta-lista");
   const gavetaFechar = document.getElementById("gaveta-fechar");
+  const gavetaFonteMenos = document.getElementById("gaveta-fonte-menos");
+  const gavetaFonteMais = document.getElementById("gaveta-fonte-mais");
   let tipoAtualNaGaveta = null;
+
+  function aplicarFonteGaveta() {
+    if (gaveta) {
+      gaveta.style.setProperty("--gaveta-fonte", tamFonteGaveta + "px");
+    }
+    try {
+      localStorage.setItem(CHAVE_FONTE_GAVETA, String(tamFonteGaveta));
+    } catch (_) {}
+  }
+
+  gavetaFonteMenos?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    tamFonteGaveta = Math.max(11, tamFonteGaveta - 1);
+    aplicarFonteGaveta();
+  });
+
+  gavetaFonteMais?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    tamFonteGaveta = Math.min(22, tamFonteGaveta + 1);
+    aplicarFonteGaveta();
+  });
 
   function textoSelect(sel, fallback) {
     if (!sel || !sel.selectedOptions || !sel.selectedOptions[0]) return fallback;
@@ -1056,7 +1100,8 @@
     if (gavetaTitulo) gavetaTitulo.textContent = rotulo;
     gavetaLista.innerHTML = "";
 
-    if (!sel || !sel.options || sel.options.length === 0) {
+    const opts = sel && sel.options ? Array.from(sel.options) : [];
+    if (!opts.length) {
       const vazio = document.createElement("div");
       vazio.style.padding = "8px";
       vazio.style.fontSize = "12px";
@@ -1065,14 +1110,14 @@
       return;
     }
 
-    const opts = Array.from(sel.options);
     gavetaLista.classList.toggle("lista-longa", opts.length <= 12);
 
-    opts.forEach((opt) => {
+    opts.forEach((opt, idx) => {
       const item = document.createElement("button");
       item.type = "button";
-      item.className = "gaveta-op" + (opt.value === sel.value ? " ativa" : "");
-      item.textContent = opt.textContent.trim();
+      const selecionada = (opt.value !== "" && opt.value === sel.value) || sel.selectedIndex === idx;
+      item.className = "gaveta-op" + (selecionada ? " ativa" : "");
+      item.textContent = (opt.textContent || opt.label || opt.value || "").trim();
       item.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1080,7 +1125,8 @@
         const x = window.scrollX;
         const y = window.scrollY;
         const versaoAntes = c.selVersao ? c.selVersao.value : "";
-        sel.value = opt.value;
+        sel.selectedIndex = idx;
+        if (opt.value !== undefined) sel.value = opt.value;
         sel.dispatchEvent(new Event("input", { bubbles: true }));
         sel.dispatchEvent(new Event("change", { bubbles: true }));
         if (tipo !== "versao" && c.selVersao && versaoAntes && c.selVersao.value !== versaoAntes) {
@@ -1091,7 +1137,7 @@
         setTimeout(() => {
           espelhar();
           if (ehVersiculo) {
-            rolarParaVersiculo(opt.value);
+            rolarParaVersiculo(opt.value || opt.textContent);
           } else {
             window.scrollTo(x, y);
           }
@@ -1167,14 +1213,18 @@
 
   document.addEventListener("change", () => setTimeout(espelhar, 60));
 
-  if (typeof MutationObserver !== "undefined") {
-    const obs = new MutationObserver(espelhar);
-    obs.observe(header, { childList: true, characterData: true, subtree: true });
+  if (typeof MutationObserver !== "undefined" && document.body) {
+    const obs = new MutationObserver(() => {
+      espelhar();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
+  aplicarFonteGaveta();
   window.addEventListener("load", espelhar);
   espelhar();
 })();
 </script>
+
 </body>
 </html>
