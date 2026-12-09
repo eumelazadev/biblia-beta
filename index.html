@@ -934,5 +934,120 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
+
+<script id="persistencia-fonte-fixa">
+(function () {
+  var STORAGE_KEY = "biblia_tamanho_fonte_fixo_v1";
+  var ALVOS_TEXTO = "#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos, #leitura .verso, #leitura .versiculo, #leitura .texto-verso, #leitura p, .leitura .verso, .leitura .versiculo, .capitulo .verso, .capitulo .versiculo";
+  var aplicadorAtivo = false;
+
+  function lerFonteSalva() {
+    try {
+      var val = localStorage.getItem(STORAGE_KEY);
+      if (!val) return null;
+      var num = parseFloat(val);
+      return Number.isFinite(num) && num >= 12 && num <= 48 ? num : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function salvarFonte(px) {
+    try {
+      if (px && Number.isFinite(px)) {
+        localStorage.setItem(STORAGE_KEY, String(px));
+      }
+    } catch (e) {}
+  }
+
+  function aplicarFonteSalva() {
+    if (aplicadorAtivo) return;
+    var px = lerFonteSalva();
+    if (!px) return;
+
+    aplicadorAtivo = true;
+    try {
+      document.documentElement.style.setProperty("--tamanho-fonte-leitura", px + "px");
+      document.documentElement.style.setProperty("--font-size", px + "px");
+
+      var els = document.querySelectorAll(ALVOS_TEXTO);
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) continue;
+        if (el.style.fontSize !== px + "px") {
+          el.style.setProperty("font-size", px + "px", "important");
+        }
+      }
+    } finally {
+      aplicadorAtivo = false;
+    }
+  }
+
+  function capturarTamanhoAtual() {
+    var amostra = document.querySelector("#leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
+    if (!amostra) return null;
+    var computed = window.getComputedStyle(amostra).fontSize;
+    var num = parseFloat(computed);
+    return Number.isFinite(num) && num >= 12 && num <= 48 ? num : null;
+  }
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button, [role='button'], a") : null;
+    if (!btn) return;
+    var rotulo = ((btn.textContent || "") + " " + (btn.getAttribute("aria-label") || "") + " " + (btn.id || "") + " " + (btn.className || "")).toLowerCase();
+    var éControleFonte =
+      rotulo.indexOf("a+") !== -1 ||
+      rotulo.indexOf("a-") !== -1 ||
+      rotulo.indexOf("fonte") !== -1 ||
+      rotulo.indexOf("font") !== -1 ||
+      rotulo.indexOf("aument") !== -1 ||
+      rotulo.indexOf("diminu") !== -1;
+
+    if (éControleFonte) {
+      setTimeout(function () {
+        var atual = capturarTamanhoAtual();
+        if (atual) {
+          salvarFonte(atual);
+          aplicarFonteSalva();
+        }
+      }, 40);
+    }
+  }, true);
+
+  var observer = new MutationObserver(function (mutations) {
+    if (aplicadorAtivo) return;
+    if (!lerFonteSalva()) return;
+    for (var i = 0; i < mutations.length; i++) {
+      var target = mutations[i].target;
+      if (target && target.closest && target.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) {
+        continue;
+      }
+      aplicarFonteSalva();
+      break;
+    }
+  });
+
+  function iniciar() {
+    aplicarFonteSalva();
+    var raiz = document.body || document.documentElement;
+    if (raiz) {
+      observer.observe(raiz, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style", "class"]
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  } else {
+    iniciar();
+  }
+  window.addEventListener("load", aplicarFonteSalva);
+})();
+</script>
+
 </body>
 </html>
