@@ -345,6 +345,19 @@ body.claro #leitura {
 }
 </style>
 
+<style id="folga-lateral-texto">
+#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos {
+  padding-left: 52px !important;
+  padding-right: 52px !important;
+  box-sizing: border-box !important;
+}
+#leitura .verso, #leitura .versiculo, #leitura .texto-verso, #leitura p,
+.leitura .verso, .leitura .versiculo, .capitulo .verso, .capitulo .versiculo {
+  margin-left: 4px !important;
+  margin-right: 4px !important;
+  box-sizing: border-box !important;
+}
+</style>
 </head>
 <body>
   <header class="cabecalho">
@@ -936,159 +949,84 @@ if ('serviceWorker' in navigator) {
   }
 })();
 </script>
-<script id="fonte-persistente-explicita">
+<script id="fonte-pos-render">
 (function () {
-  var CHAVE_MESTRA = "biblia_fonte_usuario_px";
-  var CHAVES_INTERNAS = ["biblia_fonte", "biblia_tam_fonte_px"];
-  var MIN_PX = 12;
-  var MAX_PX = 60;
-  var travado = false;
-  var janelaUsuarioAte = 0;
+  var CHAVE = "biblia_fonte_fixa_px";
+  var ALVOS = "#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos, #leitura .verso, #leitura .versiculo, #leitura .texto-verso, #leitura p, .leitura .verso, .leitura .versiculo, .capitulo .verso, .capitulo .versiculo";
+  var aAplicar = false;
 
-  function validarPx(val) {
-    if (val === null || val === undefined) return null;
-    var n = parseFloat(String(val).replace("px", "").trim());
-    if (!Number.isFinite(n) || n < MIN_PX || n > MAX_PX) return null;
-    return Math.round(n);
-  }
-
-  function lerPxMestre() {
+  function lerSalvo() {
     try {
-      var direto = validarPx(localStorage.getItem(CHAVE_MESTRA));
-      if (direto !== null) return direto;
-      for (var i = 0; i < CHAVES_INTERNAS.length; i++) {
-        var interno = validarPx(localStorage.getItem(CHAVES_INTERNAS[i]));
-        if (interno !== null) return interno;
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  function gravarPxMestre(px) {
-    var limpo = validarPx(px);
-    if (limpo === null) return null;
-    try {
-      localStorage.setItem(CHAVE_MESTRA, String(limpo));
-      for (var i = 0; i < CHAVES_INTERNAS.length; i++) {
-        localStorage.setItem(CHAVES_INTERNAS[i], String(limpo));
-      }
-    } catch (_) {}
-    return limpo;
-  }
-
-  function aplicarNoDom(px) {
-    var limpo = validarPx(px);
-    if (limpo === null || travado) return;
-    travado = true;
-    try {
-      var pxStr = limpo + "px";
-      document.documentElement.style.setProperty("--fonte-biblia", pxStr);
-      document.documentElement.style.setProperty("--tamanho-fonte", pxStr);
-      document.documentElement.style.setProperty("--font-size-leitura", pxStr);
-      if (document.body) {
-        document.body.style.setProperty("--tamanho-fonte", pxStr);
-        document.body.style.setProperty("--fonte-biblia", pxStr);
-      }
-
-      var seletores = [
-        "#leitura",
-        "#texto-capitulo",
-        "#capitulo-texto",
-        ".leitura",
-        ".capitulo",
-        ".versiculos",
-        "#leitura .verso",
-        "#leitura .versiculo",
-        "#leitura .texto-verso",
-        "#leitura .verso-texto",
-        "#leitura p",
-        ".leitura .verso",
-        ".leitura .versiculo",
-        ".capitulo .verso",
-        ".capitulo .versiculo"
-      ].join(", ");
-
-      var nos = document.querySelectorAll(seletores);
-      for (var i = 0; i < nos.length; i++) {
-        var el = nos[i];
-        if (!el || (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox"))) continue;
-        el.style.setProperty("font-size", pxStr, "important");
-      }
-    } finally {
-      travado = false;
+      var v = parseFloat(localStorage.getItem(CHAVE));
+      return Number.isFinite(v) && v >= 12 && v <= 64 ? Math.round(v) : null;
+    } catch (_) {
+      return null;
     }
   }
 
-  function lerTamanhoAtualNaTela() {
-    var ref = document.querySelector("#leitura .texto-verso, #leitura .verso-texto, #leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
-    if (!ref || (ref.closest && ref.closest(".nav-loop-btn"))) return null;
-    return validarPx(window.getComputedStyle(ref).fontSize);
+  function salvar(px) {
+    if (!Number.isFinite(px) || px < 12 || px > 64) return;
+    var val = String(Math.round(px));
+    try {
+      localStorage.setItem(CHAVE, val);
+      localStorage.setItem("biblia_fonte", val);
+      localStorage.setItem("biblia_tam_fonte_px", val);
+    } catch (_) {}
   }
 
-  // Protege chaves internas contra reset automatico apos reload quando ja existe escolha salva
-  try {
-    var originalSetItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = function (chave, valor) {
-      if (CHAVES_INTERNAS.indexOf(chave) !== -1) {
-        var salvo = validarPx(localStorage.getItem(CHAVE_MESTRA));
-        var novo = validarPx(valor);
-        var dentroDaJanelaUsuario = Date.now() < janelaUsuarioAte;
-        if (salvo !== null && novo !== null && novo !== salvo && !dentroDaJanelaUsuario) {
-          return originalSetItem(chave, String(salvo));
-        }
-      }
-      return originalSetItem(chave, valor);
-    };
-  } catch (_) {}
+  function medirTela() {
+    var el = document.querySelector("#leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
+    if (!el || (el.closest && el.closest(".nav-loop-btn"))) return null;
+    var fs = parseFloat(getComputedStyle(el).fontSize);
+    return Number.isFinite(fs) && fs >= 12 && fs <= 64 ? Math.round(fs) : null;
+  }
+
+  function aplicar(px) {
+    if (!px || aAplicar) return;
+    aAplicar = true;
+    try {
+      document.documentElement.style.setProperty("--fonte-biblia", px + "px");
+      document.documentElement.style.setProperty("--tamanho-fonte", px + "px");
+      document.querySelectorAll(ALVOS).forEach(function (el) {
+        if (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) return;
+        el.style.setProperty("font-size", px + "px", "important");
+      });
+    } finally {
+      aAplicar = false;
+    }
+  }
 
   document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("#btn-menos, #btn-mais, button, [role='button']") : null;
+    var btn = ev.target && ev.target.closest ? ev.target.closest("#btn-mais, #btn-menos, button") : null;
     if (!btn) return;
-    var info = ((btn.id || "") + " " + (btn.getAttribute("aria-label") || "") + " " + (btn.textContent || "")).toLowerCase();
-    if (info.indexOf("btn-menos") !== -1 || info.indexOf("btn-mais") !== -1 || /a\s*[+-]/.test(info) || info.indexOf("fonte") !== -1) {
-      janelaUsuarioAte = Date.now() + 900;
-      [40, 140, 320].forEach(function (ms) {
+    var info = ((btn.id || "") + " " + (btn.textContent || "") + " " + (btn.getAttribute("aria-label") || "")).toLowerCase();
+    if (info.indexOf("btn-mais") !== -1 || info.indexOf("btn-menos") !== -1 || /a\s*[+-]|aument|diminu|font/.test(info)) {
+      [50, 180, 400].forEach(function (ms) {
         setTimeout(function () {
-          var pxTela = lerTamanhoAtualNaTela();
-          if (pxTela !== null) {
-            gravarPxMestre(pxTela);
-            aplicarNoDom(pxTela);
+          var atual = medirTela();
+          if (atual) {
+            salvar(atual);
+            aplicar(atual);
           }
         }, ms);
       });
     }
   }, true);
 
-  function sincronizar() {
-    var salvo = lerPxMestre();
-    if (salvo !== null) {
-      gravarPxMestre(salvo);
-      aplicarNoDom(salvo);
-    }
+  function restaurar() {
+    var px = lerSalvo();
+    if (px) aplicar(px);
   }
 
-  var obs = new MutationObserver(function (mutacoes) {
-    if (travado) return;
-    var salvo = lerPxMestre();
-    if (salvo === null) return;
-    for (var i = 0; i < mutacoes.length; i++) {
-      var m = mutacoes[i];
-      if (m.target && m.target.closest && m.target.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) continue;
-      if (m.type === "childList" && m.addedNodes && m.addedNodes.length > 0) {
-        aplicarNoDom(salvo);
-        break;
-      }
-    }
+  var obs = new MutationObserver(function () {
+    if (!aAplicar && lerSalvo()) restaurar();
   });
 
   function iniciar() {
-    sincronizar();
-    [150, 500, 1200, 2200].forEach(function (atraso) {
-      setTimeout(sincronizar, atraso);
-    });
-    var alvoObs = document.body || document.documentElement;
-    if (alvoObs) {
-      obs.observe(alvoObs, { childList: true, subtree: true });
+    restaurar();
+    [200, 700, 1500].forEach(function (ms) { setTimeout(restaurar, ms); });
+    if (document.body) {
+      obs.observe(document.body, { childList: true, subtree: true });
     }
   }
 
@@ -1098,7 +1036,6 @@ if ('serviceWorker' in navigator) {
     iniciar();
   }
   window.addEventListener("load", iniciar);
-  window.addEventListener("pageshow", iniciar);
 })();
 </script>
 </body>
