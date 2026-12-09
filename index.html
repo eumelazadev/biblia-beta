@@ -193,27 +193,25 @@
   top: 50%;
   transform: translateY(-50%) scale(1);
   z-index: 45;
-  width: 20px;
-  height: 42px;
-  min-width: 20px;
-  min-height: 42px;
-  max-width: 20px;
-  max-height: 42px;
+  width: 30px;
+  height: 44px;
+  min-width: 30px;
+  min-height: 44px;
+  max-width: 30px;
+  max-height: 44px;
   padding: 0;
   margin: 0;
   border: none;
   background: transparent;
-  color: rgba(248, 250, 252, 0.85);
-  font-size: 22px !important;
-  font-weight: 500;
+  font-size: 24px !important;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  -webkit-text-stroke: 0.5px currentColor;
-  transition: color 0.2s ease, opacity 0.2s ease;
+  opacity: 0.9;
+  transition: transform 0.15s ease, opacity 0.2s ease;
 }
 .nav-loop-btn::before,
 .nav-loop-btn::after {
@@ -221,39 +219,31 @@
   display: none !important;
 }
 .nav-loop-btn.esq {
-  left: 1px;
+  left: 2px;
 }
 .nav-loop-btn.dir {
-  right: 1px;
+  right: 2px;
 }
-
-body.claro .nav-loop-btn,
-body.tema-claro .nav-loop-btn,
-body[data-tema="claro"] .nav-loop-btn {
-  color: rgba(15, 23, 42, 0.85);
-}
-
 .nav-loop-btn:hover,
 .nav-loop-btn:active {
-  color: currentColor;
   opacity: 1;
 }
 
 body.loop-tamanho-maior .nav-loop-btn {
-  width: 28px;
+  width: 38px;
   height: 54px;
-  min-width: 28px;
+  min-width: 38px;
   min-height: 54px;
-  max-width: 28px;
+  max-width: 38px;
   max-height: 54px;
-  font-size: 28px !important;
-  -webkit-text-stroke: 0.8px currentColor;
+  font-size: 30px !important;
+  opacity: 1;
 }
 body.loop-tamanho-maior .nav-loop-btn.esq {
-  left: 2px;
+  left: 3px;
 }
 body.loop-tamanho-maior .nav-loop-btn.dir {
-  right: 2px;
+  right: 3px;
 }
 
 #leitura,
@@ -262,15 +252,17 @@ body.loop-tamanho-maior .nav-loop-btn.dir {
 .leitura,
 .capitulo,
 .versiculos {
-  padding-left: 30px !important;
-  padding-right: 30px !important;
+  padding-left: 36px !important;
+  padding-right: 36px !important;
+  text-align: left !important;
   box-sizing: border-box;
 }
 
-/* Diminui e suaviza a borda e o destaque amarelo do versiculo ativo */
+/* Marca amarela minima e alinhamento limpo para nao desalinhar o texto */
 #leitura .verso,
 #leitura .versiculo,
 #leitura .texto-verso,
+#leitura p,
 .leitura .verso,
 .leitura .versiculo,
 .capitulo .verso,
@@ -285,15 +277,13 @@ body.loop-tamanho-maior .nav-loop-btn.dir {
 [data-versiculo].ativo,
 .marcacao-amarela,
 .destaque-verso {
-  border-width: 1px !important;
-  border-color: rgba(234, 179, 8, 0.35) !important;
-  padding-top: 2px !important;
-  padding-bottom: 2px !important;
-  padding-left: 6px !important;
-  padding-right: 6px !important;
-  margin-left: 0px !important;
-  margin-right: 0px !important;
-  border-radius: 6px !important;
+  border-width: 0 0 0 2px !important;
+  border-style: solid !important;
+  border-color: rgba(234, 179, 8, 0.45) !important;
+  padding: 1px 0 1px 6px !important;
+  margin: 0 0 6px 0 !important;
+  border-radius: 2px !important;
+  text-align: left !important;
   box-sizing: border-box;
 }
 </style>
@@ -906,13 +896,20 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
-
 <script id="garante-setas-loop">
 (function () {
   var ant = document.getElementById("btn-loop-ant");
   var prox = document.getElementById("btn-loop-prox");
-  if (ant) ant.textContent = "‹";
-  if (prox) prox.textContent = "›";
+  if (ant) {
+    ant.textContent = "👈";
+    ant.setAttribute("aria-label", "Capítulo anterior em looping");
+    ant.setAttribute("title", "Anterior (em looping)");
+  }
+  if (prox) {
+    prox.textContent = "👉";
+    prox.setAttribute("aria-label", "Próximo capítulo em looping");
+    prox.setAttribute("title", "Próximo (em looping)");
+  }
 })();
 </script>
 
