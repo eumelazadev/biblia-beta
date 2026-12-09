@@ -344,6 +344,20 @@ body.claro #leitura {
   color: #0f172a !important;
 }
 </style>
+<style id="espaco-lateral-leitura">
+.texto-biblia,
+.texto-biblia p.versiculo,
+#leitura,
+#texto-capitulo,
+#capitulo-texto,
+.leitura,
+.capitulo,
+.versiculos {
+  padding-left: 30px !important;
+  padding-right: 30px !important;
+  box-sizing: border-box !important;
+}
+</style>
 </head>
 <body>
   <header class="cabecalho">
@@ -935,14 +949,6 @@ if ('serviceWorker' in navigator) {
   }
 })();
 </script>
-<style id="ajuste-render-texto-biblia">
-.texto-biblia,
-.texto-biblia p.versiculo {
-  padding-left: 44px !important;
-  padding-right: 44px !important;
-  box-sizing: border-box !important;
-}
-</style>
 <script id="ajuste-render-texto-biblia">
 (function () {
   var CHAVE = "biblia_tam_fonte_px";
