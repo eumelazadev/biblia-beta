@@ -186,6 +186,47 @@
     .rodape p { margin: 4px 0; overflow-wrap: break-word; }
     .rodape strong { color: var(--destaque-suave); }
   </style>
+
+<style id="estilo-loop-lateral">
+.nav-loop-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 45;
+  width: 34px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: var(--fundo-card, rgba(255, 255, 255, 0.85));
+  color: var(--texto-cor, inherit);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.78;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s ease, color 0.2s ease;
+}
+.nav-loop-btn:hover,
+.nav-loop-btn:active {
+  opacity: 1;
+}
+.nav-loop-btn.esq { left: 6px; }
+.nav-loop-btn.dir { right: 6px; }
+body.loop-tamanho-maior .nav-loop-btn {
+  width: 48px;
+  height: 64px;
+  border-radius: 14px;
+  font-size: 24px;
+  opacity: 0.9;
+}
+body.loop-tamanho-maior .nav-loop-btn.esq { left: 8px; }
+body.loop-tamanho-maior .nav-loop-btn.dir { right: 8px; }
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -206,9 +247,7 @@
         <button id="btn-menos" class="btn" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">A−</button>
         <button id="btn-mais" class="btn" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">A+</button>
         <button id="btn-tema" class="btn" type="button" aria-label="Alternar entre modo claro e modo escuro" title="Modo escuro / claro">🌙</button>
-        <button id="btn-ant" class="btn btn-nav" type="button" aria-label="Capítulo anterior" title="Capítulo anterior">‹</button>
-        <button id="btn-prox" class="btn btn-nav" type="button" aria-label="Próximo capítulo" title="Próximo capítulo">›</button>
-      </div>
+</div>
     </div>
     <p id="status" class="status" role="status" aria-live="polite">Aguardando dados da tradução…</p>
   </header>
@@ -252,9 +291,7 @@
       var btnMenos = $('btn-menos');
       var btnMais = $('btn-mais');
       var btnTema = $('btn-tema');
-      var btnAnt = $('btn-ant');
-      var btnProx = $('btn-prox');
-      var btnInstalar = $('btn-instalar');
+var btnInstalar = $('btn-instalar');
       function setStatus(msg, tipo) {
         elStatus.textContent = msg;
         elStatus.className = 'status' + (tipo ? ' ' + tipo : '');
@@ -486,15 +523,7 @@
           salvarEstado();
         }
       });
-      btnAnt.addEventListener('click', function () { mudarCapitulo(-1); });
-      btnProx.addEventListener('click', function () { mudarCapitulo(1); });
-      btnMais.addEventListener('click', function () { aplicarFonte(fonteAtual + PASSO_FONTE); });
-      btnMenos.addEventListener('click', function () { aplicarFonte(fonteAtual - PASSO_FONTE); });
-      btnTema.addEventListener('click', function () {
-        var atual = document.documentElement.getAttribute('data-tema');
-        aplicarTema(atual === 'escuro' ? 'claro' : 'escuro');
-      });
-      if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('./sw.js').catch(function () {});
         });
@@ -520,5 +549,55 @@
       irPara({});
     })();
   </script>
+
+<button id="btn-loop-ant" class="nav-loop-btn esq" type="button" aria-label="Capítulo anterior em looping" title="Anterior (em looping)">‹</button>
+<button id="btn-loop-prox" class="nav-loop-btn dir" type="button" aria-label="Próximo capítulo em looping" title="Próximo (em looping)">›</button>
+<script id="script-loop-lateral">
+(function () {
+  function navegarLoop(delta) {
+    if (!dadosAtuais || !Array.isArray(dadosAtuais.books) || !dadosAtuais.books.length) return;
+    var totalLivros = dadosAtuais.books.length;
+    var livroIdx = typeof estado.livro === "number" ? estado.livro : 0;
+    var capsAtual = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[livroIdx]) : [];
+    var novoCap = (typeof estado.cap === "number" ? estado.cap : 0) + delta;
+
+    if (novoCap < 0) {
+      var prevLivro = livroIdx - 1 < 0 ? totalLivros - 1 : livroIdx - 1;
+      var capsPrev = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[prevLivro]) : [];
+      var ultimoCapPrev = Math.max(0, capsPrev.length - 1);
+      if (typeof irPara === "function") {
+        irPara({ livro: prevLivro, cap: ultimoCapPrev, ver: 0 });
+      }
+      return;
+    }
+
+    if (novoCap >= capsAtual.length) {
+      var nextLivro = livroIdx + 1 >= totalLivros ? 0 : livroIdx + 1;
+      if (typeof irPara === "function") {
+        irPara({ livro: nextLivro, cap: 0, ver: 0 });
+      }
+      return;
+    }
+
+    if (typeof irPara === "function") {
+      irPara({ cap: novoCap, ver: 0 });
+    }
+  }
+
+  window.setTamanhoBotoesLoop = function (tamanho) {
+    if (tamanho === "maior") {
+      document.body.classList.add("loop-tamanho-maior");
+    } else {
+      document.body.classList.remove("loop-tamanho-maior");
+    }
+  };
+
+  var bAnt = document.getElementById("btn-loop-ant");
+  var bProx = document.getElementById("btn-loop-prox");
+  if (bAnt) bAnt.addEventListener("click", function () { navegarLoop(-1); });
+  if (bProx) bProx.addEventListener("click", function () { navegarLoop(1); });
+})();
+</script>
+
 </body>
 </html>
