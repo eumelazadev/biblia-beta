@@ -234,6 +234,39 @@ body.loop-tamanho-maior .nav-loop-btn.esq { left: 6px; }
 body.loop-tamanho-maior .nav-loop-btn.dir { right: 6px; }
 </style>
 
+
+<style id="estilo-controles-ativos">
+body.tema-claro,
+body.claro {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+body.tema-claro .cabecalho,
+body.claro .cabecalho,
+body.tema-claro .cabecalho-capitulo,
+body.claro .cabecalho-capitulo {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+body.tema-claro select,
+body.claro select,
+body.tema-claro .btn,
+body.claro .btn {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+body.tema-claro .versiculo,
+body.claro .versiculo,
+body.tema-claro .verso,
+body.claro .verso,
+body.tema-claro #leitura,
+body.claro #leitura {
+  color: #0f172a !important;
+}
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -559,36 +592,141 @@ if ('serviceWorker' in navigator) {
 
 <button id="btn-loop-ant" class="nav-loop-btn esq" type="button" aria-label="Capítulo anterior em looping" title="Anterior (em looping)">‹</button>
 <button id="btn-loop-prox" class="nav-loop-btn dir" type="button" aria-label="Próximo capítulo em looping" title="Próximo (em looping)">›</button>
+
 <script id="script-loop-lateral">
 (function () {
-  function navegarLoop(delta) {
-    if (!dadosAtuais || !Array.isArray(dadosAtuais.books) || !dadosAtuais.books.length) return;
-    var totalLivros = dadosAtuais.books.length;
-    var livroIdx = typeof estado.livro === "number" ? estado.livro : 0;
-    var capsAtual = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[livroIdx]) : [];
-    var novoCap = (typeof estado.cap === "number" ? estado.cap : 0) + delta;
+  var TAM_CHAVE = "biblia_tam_fonte_px";
+  var TEMA_CHAVE = "biblia_tema_ativo";
 
-    if (novoCap < 0) {
-      var prevLivro = livroIdx - 1 < 0 ? totalLivros - 1 : livroIdx - 1;
-      var capsPrev = typeof listaCapitulos === "function" ? listaCapitulos(dadosAtuais.books[prevLivro]) : [];
-      var ultimoCapPrev = Math.max(0, capsPrev.length - 1);
-      if (typeof irPara === "function") {
-        irPara({ livro: prevLivro, cap: ultimoCapPrev, ver: 0 });
+  function obterAreaLeitura() {
+    return (
+      document.getElementById("leitura") ||
+      document.getElementById("texto-capitulo") ||
+      document.getElementById("capitulo-texto") ||
+      document.querySelector(".leitura, .capitulo, .versiculos, main") ||
+      document.body
+    );
+  }
+
+  function aplicarTamanhoFonte(px) {
+    var valor = Math.max(14, Math.min(34, Number(px) || 18));
+    try { localStorage.setItem(TAM_CHAVE, String(valor)); } catch (e) {}
+
+    if (typeof estado === "object" && estado !== null) {
+      estado.tamanhoFonte = valor;
+      estado.fonte = valor;
+      if (typeof salvarEstado === "function") {
+        try { salvarEstado(); } catch (e) {}
       }
-      return;
     }
 
-    if (novoCap >= capsAtual.length) {
-      var nextLivro = livroIdx + 1 >= totalLivros ? 0 : livroIdx + 1;
-      if (typeof irPara === "function") {
-        irPara({ livro: nextLivro, cap: 0, ver: 0 });
+    document.documentElement.style.setProperty("--tamanho-fonte", valor + "px");
+    document.body.style.setProperty("--tamanho-fonte", valor + "px");
+
+    var area = obterAreaLeitura();
+    if (area) {
+      area.style.fontSize = valor + "px";
+      var alvos = area.querySelectorAll("p, span, div, li, .verso, .versiculo, .texto-verso");
+      for (var i = 0; i < alvos.length; i++) {
+        if (!alvos[i].closest("header, nav, select, button")) {
+          alvos[i].style.fontSize = valor + "px";
+        }
       }
-      return;
+    }
+  }
+
+  function pegarTamanhoAtual() {
+    if (typeof estado === "object" && estado !== null && typeof estado.tamanhoFonte === "number") {
+      return estado.tamanhoFonte;
+    }
+    try {
+      var salvo = localStorage.getItem(TAM_CHAVE);
+      if (salvo) return Number(salvo) || 18;
+    } catch (e) {}
+    var area = obterAreaLeitura();
+    var atual = area ? parseFloat(window.getComputedStyle(area).fontSize) : 18;
+    return isNaN(atual) ? 18 : atual;
+  }
+
+  function aplicarTema(modo) {
+    var isClaro = modo === "claro";
+    try { localStorage.setItem(TEMA_CHAVE, isClaro ? "claro" : "escuro"); } catch (e) {}
+
+    document.body.classList.toggle("claro", isClaro);
+    document.body.classList.toggle("tema-claro", isClaro);
+    document.body.classList.toggle("escuro", !isClaro);
+    document.body.classList.toggle("tema-escuro", !isClaro);
+    document.body.setAttribute("data-tema", isClaro ? "claro" : "escuro");
+    document.documentElement.setAttribute("data-tema", isClaro ? "claro" : "escuro");
+
+    if (typeof estado === "object" && estado !== null) {
+      estado.tema = isClaro ? "claro" : "escuro";
+      if (typeof salvarEstado === "function") {
+        try { salvarEstado(); } catch (e) {}
+      }
+    }
+
+    var btnTema = document.getElementById("btn-tema");
+    if (btnTema) {
+      btnTema.textContent = isClaro ? "🌙" : "☀️";
+    }
+
+    aplicarTamanhoFonte(pegarTamanhoAtual());
+  }
+
+  function alternarTema() {
+    var atualClaro =
+      document.body.classList.contains("claro") ||
+      document.body.classList.contains("tema-claro") ||
+      document.body.getAttribute("data-tema") === "claro";
+    aplicarTema(atualClaro ? "escuro" : "claro");
+  }
+
+  function obterCapsDoLivro(livroObj) {
+    if (!livroObj) return [];
+    if (Array.isArray(livroObj.chapters)) return livroObj.chapters;
+    if (Array.isArray(livroObj.caps)) return livroObj.caps;
+    if (typeof listaCapitulos === "function") {
+      try { return listaCapitulos(livroObj) || []; } catch (e) {}
+    }
+    return [];
+  }
+
+  function navegarLoop(delta) {
+    var dados = typeof dadosAtuais !== "undefined" ? dadosAtuais : null;
+    if (!dados || !Array.isArray(dados.books) || !dados.books.length) return;
+
+    var est = typeof estado === "object" && estado !== null ? estado : { livro: 0, cap: 0, ver: 0 };
+    var totalLivros = dados.books.length;
+    var livroIdx = typeof est.livro === "number" ? est.livro : 0;
+    var capIdx = typeof est.cap === "number" ? est.cap : 0;
+    var capsAtual = obterCapsDoLivro(dados.books[livroIdx]);
+    var novoCap = capIdx + delta;
+
+    var alvoLivro = livroIdx;
+    var alvoCap = novoCap;
+
+    if (novoCap < 0) {
+      alvoLivro = livroIdx - 1 < 0 ? totalLivros - 1 : livroIdx - 1;
+      var capsPrev = obterCapsDoLivro(dados.books[alvoLivro]);
+      alvoCap = Math.max(0, capsPrev.length - 1);
+    } else if (novoCap >= capsAtual.length) {
+      alvoLivro = livroIdx + 1 >= totalLivros ? 0 : livroIdx + 1;
+      alvoCap = 0;
     }
 
     if (typeof irPara === "function") {
-      irPara({ cap: novoCap, ver: 0 });
+      irPara({ livro: alvoLivro, cap: alvoCap, ver: 0 });
+    } else {
+      est.livro = alvoLivro;
+      est.cap = alvoCap;
+      est.ver = 0;
+      if (typeof render === "function") render(dados);
     }
+
+    setTimeout(function () {
+      aplicarTamanhoFonte(pegarTamanhoAtual());
+    }, 60);
   }
 
   window.setTamanhoBotoesLoop = function (tamanho) {
@@ -599,10 +737,67 @@ if ('serviceWorker' in navigator) {
     }
   };
 
-  var bAnt = document.getElementById("btn-loop-ant");
-  var bProx = document.getElementById("btn-loop-prox");
-  if (bAnt) bAnt.addEventListener("click", function () { navegarLoop(-1); });
-  if (bProx) bProx.addEventListener("click", function () { navegarLoop(1); });
+  function ligarEventos() {
+    var btnMenos = document.getElementById("btn-menos");
+    var btnMais = document.getElementById("btn-mais");
+    var btnTema = document.getElementById("btn-tema");
+    var bAnt = document.getElementById("btn-loop-ant");
+    var bProx = document.getElementById("btn-loop-prox");
+
+    if (btnMenos && !btnMenos.dataset.bound) {
+      btnMenos.dataset.bound = "1";
+      btnMenos.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        aplicarTamanhoFonte(pegarTamanhoAtual() - 2);
+      });
+    }
+
+    if (btnMais && !btnMais.dataset.bound) {
+      btnMais.dataset.bound = "1";
+      btnMais.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        aplicarTamanhoFonte(pegarTamanhoAtual() + 2);
+      });
+    }
+
+    if (btnTema && !btnTema.dataset.bound) {
+      btnTema.dataset.bound = "1";
+      btnTema.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        alternarTema();
+      });
+    }
+
+    if (bAnt && !bAnt.dataset.bound) {
+      bAnt.dataset.bound = "1";
+      bAnt.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        navegarLoop(-1);
+      });
+    }
+
+    if (bProx && !bProx.dataset.bound) {
+      bProx.dataset.bound = "1";
+      bProx.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        navegarLoop(1);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      ligarEventos();
+      try {
+        var tSalvo = localStorage.getItem(TEMA_CHAVE);
+        if (tSalvo === "claro" || tSalvo === "escuro") aplicarTema(tSalvo);
+        var fSalva = localStorage.getItem(TAM_CHAVE);
+        if (fSalva) aplicarTamanhoFonte(fSalva);
+      } catch (e) {}
+    });
+  } else {
+    ligarEventos();
+  }
 })();
 </script>
 
