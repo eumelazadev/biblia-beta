@@ -598,6 +598,24 @@ if ('serviceWorker' in navigator) {
   var TAM_CHAVE = "biblia_tam_fonte_px";
   var TEMA_CHAVE = "biblia_tema_ativo";
 
+  function ehElementoDeTraducao(el) {
+    if (!el) return true;
+    if (el.closest("header, nav, select, button, .cabecalho, .cabecalho-capitulo")) return true;
+    var cls = (el.className || "").toString().toLowerCase();
+    var id = (el.id || "").toString().toLowerCase();
+    if (cls.indexOf("traducao") !== -1 || id.indexOf("traducao") !== -1) return true;
+    if (cls.indexOf("subtitulo") !== -1 || id.indexOf("subtitulo") !== -1) return true;
+    var txt = (el.textContent || "").trim();
+    if (
+      txt.indexOf("Almeida Revista e Corrigida") !== -1 ||
+      txt.indexOf("Almeida Corrigida Fiel") !== -1 ||
+      /^ACF\b|^KJA\b|^NVI\b/i.test(txt)
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function limparPronto() {
     var candidatos = document.querySelectorAll("p, span, div, small, label");
     for (var i = 0; i < candidatos.length; i++) {
@@ -632,12 +650,16 @@ if ('serviceWorker' in navigator) {
 
     var area = obterAreaLeitura();
     if (area) {
-      area.style.fontSize = valor + "px";
-      var alvos = area.querySelectorAll("p, span, div, li, .verso, .versiculo, .texto-verso");
-      for (var i = 0; i < alvos.length; i++) {
-        if (!alvos[i].closest("header, nav, select, button")) {
-          alvos[i].style.fontSize = valor + "px";
+      var versos = area.querySelectorAll(".verso, .versiculo, .texto-verso, p, li");
+      if (versos.length > 0) {
+        for (var i = 0; i < versos.length; i++) {
+          var v = versos[i];
+          if (!ehElementoDeTraducao(v)) {
+            v.style.fontSize = valor + "px";
+          }
         }
+      } else if (!ehElementoDeTraducao(area)) {
+        area.style.fontSize = valor + "px";
       }
     }
   }
@@ -648,7 +670,8 @@ if ('serviceWorker' in navigator) {
       if (salvo) return Number(salvo) || 18;
     } catch (e) {}
     var area = obterAreaLeitura();
-    var atual = area ? parseFloat(window.getComputedStyle(area).fontSize) : 18;
+    var alvo = area ? area.querySelector(".verso, .versiculo, .texto-verso, p, li") : null;
+    var atual = alvo ? parseFloat(window.getComputedStyle(alvo).fontSize) : 18;
     return isNaN(atual) ? 18 : atual;
   }
 
@@ -678,16 +701,6 @@ if ('serviceWorker' in navigator) {
       document.body.classList.contains("tema-claro") ||
       document.body.getAttribute("data-tema") === "claro";
     aplicarTema(atualClaro ? "escuro" : "claro");
-  }
-
-  function dispararChange(selectEl, novoIndex) {
-    if (!selectEl || !selectEl.options || !selectEl.options.length) return false;
-    var total = selectEl.options.length;
-    var idx = ((novoIndex % total) + total) % total;
-    if (selectEl.selectedIndex === idx) return false;
-    selectEl.selectedIndex = idx;
-    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
-    return true;
   }
 
   function navegarLoop(delta) {
