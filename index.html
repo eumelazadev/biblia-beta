@@ -936,90 +936,169 @@ if ('serviceWorker' in navigator) {
   }
 })();
 </script>
-<script id="sincroniza-fonte-oficial">
+<script id="fonte-persistente-explicita">
 (function () {
-  var CHAVES = ["biblia_fonte", "biblia_tam_fonte_px"];
+  var CHAVE_MESTRA = "biblia_fonte_usuario_px";
+  var CHAVES_INTERNAS = ["biblia_fonte", "biblia_tam_fonte_px"];
+  var MIN_PX = 12;
+  var MAX_PX = 60;
+  var travado = false;
+  var janelaUsuarioAte = 0;
 
-  function lerPxGuardado() {
-    for (var i = 0; i < CHAVES.length; i++) {
-      try {
-        var bruto = localStorage.getItem(CHAVES[i]);
-        if (!bruto) continue;
-        var num = parseFloat(String(bruto).replace("px", "").trim());
-        if (Number.isFinite(num) && num >= 12 && num <= 48) {
-          return Math.round(num);
-        }
-      } catch (_) {}
-    }
+  function validarPx(val) {
+    if (val === null || val === undefined) return null;
+    var n = parseFloat(String(val).replace("px", "").trim());
+    if (!Number.isFinite(n) || n < MIN_PX || n > MAX_PX) return null;
+    return Math.round(n);
+  }
+
+  function lerPxMestre() {
+    try {
+      var direto = validarPx(localStorage.getItem(CHAVE_MESTRA));
+      if (direto !== null) return direto;
+      for (var i = 0; i < CHAVES_INTERNAS.length; i++) {
+        var interno = validarPx(localStorage.getItem(CHAVES_INTERNAS[i]));
+        if (interno !== null) return interno;
+      }
+    } catch (_) {}
     return null;
   }
 
-  function gravarEmTodas(px) {
-    if (!Number.isFinite(px) || px < 12 || px > 48) return;
-    var limpo = String(Math.round(px));
-    for (var i = 0; i < CHAVES.length; i++) {
-      try {
-        localStorage.setItem(CHAVES[i], limpo);
-      } catch (_) {}
+  function gravarPxMestre(px) {
+    var limpo = validarPx(px);
+    if (limpo === null) return null;
+    try {
+      localStorage.setItem(CHAVE_MESTRA, String(limpo));
+      for (var i = 0; i < CHAVES_INTERNAS.length; i++) {
+        localStorage.setItem(CHAVES_INTERNAS[i], String(limpo));
+      }
+    } catch (_) {}
+    return limpo;
+  }
+
+  function aplicarNoDom(px) {
+    var limpo = validarPx(px);
+    if (limpo === null || travado) return;
+    travado = true;
+    try {
+      var pxStr = limpo + "px";
+      document.documentElement.style.setProperty("--fonte-biblia", pxStr);
+      document.documentElement.style.setProperty("--tamanho-fonte", pxStr);
+      document.documentElement.style.setProperty("--font-size-leitura", pxStr);
+      if (document.body) {
+        document.body.style.setProperty("--tamanho-fonte", pxStr);
+        document.body.style.setProperty("--fonte-biblia", pxStr);
+      }
+
+      var seletores = [
+        "#leitura",
+        "#texto-capitulo",
+        "#capitulo-texto",
+        ".leitura",
+        ".capitulo",
+        ".versiculos",
+        "#leitura .verso",
+        "#leitura .versiculo",
+        "#leitura .texto-verso",
+        "#leitura .verso-texto",
+        "#leitura p",
+        ".leitura .verso",
+        ".leitura .versiculo",
+        ".capitulo .verso",
+        ".capitulo .versiculo"
+      ].join(", ");
+
+      var nos = document.querySelectorAll(seletores);
+      for (var i = 0; i < nos.length; i++) {
+        var el = nos[i];
+        if (!el || (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox"))) continue;
+        el.style.setProperty("font-size", pxStr, "important");
+      }
+    } finally {
+      travado = false;
     }
   }
 
-  function aplicarPxOficial(px) {
-    if (!px) return;
-    var pxStr = px + "px";
-    document.documentElement.style.setProperty("--fonte-biblia", pxStr);
-    document.documentElement.style.setProperty("--tamanho-fonte", pxStr);
-    if (document.body) {
-      document.body.style.setProperty("--tamanho-fonte", pxStr);
-    }
-    var alvos = document.querySelectorAll("#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos");
-    for (var i = 0; i < alvos.length; i++) {
-      var el = alvos[i];
-      if (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) continue;
-      el.style.fontSize = pxStr;
-    }
+  function lerTamanhoAtualNaTela() {
+    var ref = document.querySelector("#leitura .texto-verso, #leitura .verso-texto, #leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
+    if (!ref || (ref.closest && ref.closest(".nav-loop-btn"))) return null;
+    return validarPx(window.getComputedStyle(ref).fontSize);
   }
 
-  function capturarAtual() {
-    var refEl = document.querySelector("#leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
-    if (!refEl) return null;
-    var atual = parseFloat(window.getComputedStyle(refEl).fontSize);
-    return Number.isFinite(atual) && atual >= 12 && atual <= 48 ? Math.round(atual) : null;
-  }
+  // Protege chaves internas contra reset automatico apos reload quando ja existe escolha salva
+  try {
+    var originalSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function (chave, valor) {
+      if (CHAVES_INTERNAS.indexOf(chave) !== -1) {
+        var salvo = validarPx(localStorage.getItem(CHAVE_MESTRA));
+        var novo = validarPx(valor);
+        var dentroDaJanelaUsuario = Date.now() < janelaUsuarioAte;
+        if (salvo !== null && novo !== null && novo !== salvo && !dentroDaJanelaUsuario) {
+          return originalSetItem(chave, String(salvo));
+        }
+      }
+      return originalSetItem(chave, valor);
+    };
+  } catch (_) {}
 
   document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("#btn-menos, #btn-mais, button") : null;
+    var btn = ev.target && ev.target.closest ? ev.target.closest("#btn-menos, #btn-mais, button, [role='button']") : null;
     if (!btn) return;
-    var idOuTexto = ((btn.id || "") + " " + (btn.textContent || "")).toLowerCase();
-    if (idOuTexto.indexOf("btn-menos") !== -1 || idOuTexto.indexOf("btn-mais") !== -1 || idOuTexto.trim() === "a-" || idOuTexto.trim() === "a+") {
-      setTimeout(function () {
-        var px = capturarAtual();
-        if (px) {
-          gravarEmTodas(px);
-          aplicarPxOficial(px);
-        }
-      }, 50);
+    var info = ((btn.id || "") + " " + (btn.getAttribute("aria-label") || "") + " " + (btn.textContent || "")).toLowerCase();
+    if (info.indexOf("btn-menos") !== -1 || info.indexOf("btn-mais") !== -1 || /a\s*[+-]/.test(info) || info.indexOf("fonte") !== -1) {
+      janelaUsuarioAte = Date.now() + 900;
+      [40, 140, 320].forEach(function (ms) {
+        setTimeout(function () {
+          var pxTela = lerTamanhoAtualNaTela();
+          if (pxTela !== null) {
+            gravarPxMestre(pxTela);
+            aplicarNoDom(pxTela);
+          }
+        }, ms);
+      });
     }
   }, true);
 
-  function restaurar() {
-    var guardado = lerPxGuardado();
-    if (guardado) {
-      gravarEmTodas(guardado);
-      aplicarPxOficial(guardado);
+  function sincronizar() {
+    var salvo = lerPxMestre();
+    if (salvo !== null) {
+      gravarPxMestre(salvo);
+      aplicarNoDom(salvo);
+    }
+  }
+
+  var obs = new MutationObserver(function (mutacoes) {
+    if (travado) return;
+    var salvo = lerPxMestre();
+    if (salvo === null) return;
+    for (var i = 0; i < mutacoes.length; i++) {
+      var m = mutacoes[i];
+      if (m.target && m.target.closest && m.target.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) continue;
+      if (m.type === "childList" && m.addedNodes && m.addedNodes.length > 0) {
+        aplicarNoDom(salvo);
+        break;
+      }
+    }
+  });
+
+  function iniciar() {
+    sincronizar();
+    [150, 500, 1200, 2200].forEach(function (atraso) {
+      setTimeout(sincronizar, atraso);
+    });
+    var alvoObs = document.body || document.documentElement;
+    if (alvoObs) {
+      obs.observe(alvoObs, { childList: true, subtree: true });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", restaurar);
+    document.addEventListener("DOMContentLoaded", iniciar);
   } else {
-    restaurar();
+    iniciar();
   }
-  window.addEventListener("load", function () {
-    restaurar();
-    setTimeout(restaurar, 200);
-    setTimeout(restaurar, 700);
-  });
+  window.addEventListener("load", iniciar);
+  window.addEventListener("pageshow", iniciar);
 })();
 </script>
 </body>
