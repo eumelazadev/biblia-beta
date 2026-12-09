@@ -186,580 +186,208 @@
     .rodape p { margin: 4px 0; overflow-wrap: break-word; }
     .rodape strong { color: var(--destaque-suave); }
   </style>
-<!-- PILULA-GAVETAS-ESPELHO -->
-<style id="estilo-pilula-gavetas">
-  .pilula-espelho {
-    position: fixed;
-    left: 50%;
-    bottom: 14px;
-    transform: translateX(-50%);
-    z-index: 900;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(24, 24, 28, 0.94);
-    color: inherit;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(8px);
-    font-size: 13px;
-    max-width: calc(100vw - 24px);
-  }
-  .pilula-espelho__btn {
-    border: 0;
-    background: rgba(255, 255, 255, 0.1);
-    color: inherit;
-    border-radius: 999px;
-    padding: 5px 10px;
-    font: inherit;
-    cursor: pointer;
-  }
-  .pilula-espelho__ref {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 170px;
-    font-weight: 600;
-  }
-  .gaveta-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 950;
-    display: none;
-  }
-  .gaveta-backdrop.aberta {
-    display: block;
-  }
-  .gaveta-painel {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 960;
-    max-height: 70vh;
-    overflow-y: auto;
-    border-radius: 18px 18px 0 0;
-    background: #18181c;
-    color: #f4f4f6;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 16px;
-    transform: translateY(105%);
-    transition: transform 0.2s ease;
-  }
-  .gaveta-painel.aberta {
-    transform: translateY(0);
-  }
-  .gaveta-topo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    gap: 8px;
-  }
-  .gaveta-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .gaveta-item {
-    padding: 8px 6px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.05);
-    color: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    text-align: center;
-  }
-  .gaveta-item.ativo {
-    background: rgba(212, 168, 83, 0.28);
-    border-color: #d4a853;
-    font-weight: 700;
-  }
-</style>
-
-</head>
-<body>
-  <header class="cabecalho">
-    <div class="marca">
-      <div class="marca-icone" aria-hidden="true">📖</div>
-      <div class="marca-texto">
-        <h1>Bíblia Sagrada</h1>
-        <p class="marca-selo"><span class="selo">✓</span> Aplicativo oficial · eumelazadev / elafullstack</p>
-      </div>
-      <button id="btn-instalar" class="btn-instalar" hidden type="button">⤓ Instalar app</button>
-    </div>
-    <div class="barra-controles" role="group" aria-label="Controles de leitura">
-      <select id="sel-versao" aria-label="Tradução da Bíblia"></select>
-      <select id="sel-livro" aria-label="Livro da Bíblia"></select>
-      <select id="sel-cap" aria-label="Capítulo"></select>
-      <select id="sel-ver" aria-label="Versículo"></select>
-      <div class="grupo-botoes">
-        <button id="btn-menos" class="btn" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">A−</button>
-        <button id="btn-mais" class="btn" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">A+</button>
-        <button id="btn-tema" class="btn" type="button" aria-label="Alternar entre modo claro e modo escuro" title="Modo escuro / claro">🌙</button>
-        <button id="btn-ant" class="btn btn-nav" type="button" aria-label="Capítulo anterior" title="Capítulo anterior">‹</button>
-        <button id="btn-prox" class="btn btn-nav" type="button" aria-label="Próximo capítulo" title="Próximo capítulo">›</button>
-      </div>
-    </div>
-    <p id="status" class="status" role="status" aria-live="polite">Aguardando dados da tradução…</p>
-  </header>
-  <main class="conteudo">
-    <div class="cabecalho-capitulo">
-      <h2 id="titulo-capitulo"></h2>
-      <p id="subtitulo-versao" class="subtitulo-versao"></p>
-    </div>
-    <div id="texto-biblia" class="texto-biblia"></div>
-  </main>
-  <footer class="rodape">
-    <p><strong>Bíblia Sagrada — eumelazadev / elafullstack</strong></p>
-    <p>© 2026 eumelazadev · elafullstack — Todos os direitos reservados. Aplicativo PWA para leitura e estudo das Escrituras em português (ACF · KJA · NVI).</p>
-  </footer>
-  <script>
-    'use strict';
-    (function () {
-      var LS = { fonte: 'biblia_fonte', tema: 'biblia_tema', estado: 'biblia_estado' };
-      var MIN_FONTE = 14;
-      var MAX_FONTE = 26;
-      var PASSO_FONTE = 1;
-      var TRADUCOES = [
-        { id: 'acf', sigla: 'ACF', nome: 'Almeida Revista e Corrigida' },
-        { id: 'kja', sigla: 'KJA', nome: 'King James (KJA)' },
-        { id: 'nvi', sigla: 'NVI', nome: 'Nova Versão Internacional' }
-      ];
-      var cacheDados = {};
-      var promessasEmCurso = {};
-      var dadosAtuais = null;
-      var estado = { versao: 'acf', livro: 0, cap: 0, ver: 0 };
-      var fonteAtual = 17;
-      function $(id) { return document.getElementById(id); }
-      var elStatus = $('status');
-      var elVersao = $('sel-versao');
-      var elLivro = $('sel-livro');
-      var elCap = $('sel-cap');
-      var elVer = $('sel-ver');
-      var elTexto = $('texto-biblia');
-      var elTitulo = $('titulo-capitulo');
-      var elSub = $('subtitulo-versao');
-      var btnMenos = $('btn-menos');
-      var btnMais = $('btn-mais');
-      var btnTema = $('btn-tema');
-      var btnAnt = $('btn-ant');
-      var btnProx = $('btn-prox');
-      var btnInstalar = $('btn-instalar');
-      function setStatus(msg, tipo) {
-        elStatus.textContent = msg;
-        elStatus.className = 'status' + (tipo ? ' ' + tipo : '');
-      }
-      function aplicarTema(tema) {
-        document.documentElement.setAttribute('data-tema', tema);
-        btnTema.textContent = tema === 'escuro' ? '☀️' : '🌙';
-        btnTema.title = tema === 'escuro' ? 'Usar modo claro' : 'Usar modo escuro';
-        try { localStorage.setItem(LS.tema, tema); } catch (e) {}
-      }
-      function iniciarTema() {
-        var tema = 'claro';
-        try {
-          tema = localStorage.getItem(LS.tema);
-          if (!tema) {
-            tema = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'escuro' : 'claro';
-          }
-        } catch (e) {}
-        aplicarTema(tema === 'escuro' ? 'escuro' : 'claro');
-      }
-      function aplicarFonte(px) {
-        fonteAtual = Math.max(MIN_FONTE, Math.min(MAX_FONTE, Math.round(px)));
-        document.documentElement.style.setProperty('--fonte-biblia', fonteAtual + 'px');
-        try { localStorage.setItem(LS.fonte, String(fonteAtual)); } catch (e) {}
-      }
-      function iniciarFonte() {
-        var salva = 17;
-        try {
-          var g = parseInt(localStorage.getItem(LS.fonte), 10);
-          if (!isNaN(g)) { salva = g; }
-        } catch (e) {}
-        aplicarFonte(salva);
-      }
-      function salvarEstado() {
-        try { localStorage.setItem(LS.estado, JSON.stringify(estado)); } catch (e) {}
-      }
-      function iniciarEstado() {
-        try {
-          var g = JSON.parse(localStorage.getItem(LS.estado) || 'null');
-          if (g && TRADUCOES.some(function (t) { return t.id === g.versao; })) {
-            estado.versao = g.versao;
-            estado.livro = g.livro | 0;
-            estado.cap = g.cap | 0;
-            estado.ver = g.ver | 0;
-          }
-        } catch (e) {}
-      }
-      function listaCapitulos(livro) {
-        var c = livro && livro.chapters;
-        if (Array.isArray(c)) { return c; }
-        if (c && typeof c === 'object') {
-          return Object.keys(c)
-            .map(Number)
-            .filter(function (n) { return !isNaN(n); })
-            .sort(function (a, b) { return a - b; })
-            .map(function (n) { return c[n]; });
-        }
-        return [];
-      }
-      function listaVersiculos(cap) {
-        if (!Array.isArray(cap)) { return []; }
-        return cap.map(function (v, i) {
-          if (typeof v === 'string') { return { n: i + 1, t: v }; }
-          if (v && typeof v === 'object') {
-            return { n: (v.number || v.verse || v.v || (i + 1)), t: (v.text || v.texto || v.t || '') };
-          }
-          return { n: i + 1, t: String(v == null ? '' : v) };
-        });
-      }
-      function carregarTraducao(versao) {
-        if (cacheDados[versao]) { return Promise.resolve(cacheDados[versao]); }
-        if (promessasEmCurso[versao]) { return promessasEmCurso[versao]; }
-        setStatus('Carregando a tradução ' + versao.toUpperCase() + '…', 'carregando');
-        var promessa = fetch('./data/' + versao + '.json')
-          .then(function (resp) {
-            if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
-            return resp.json();
-          })
-          .then(function (dados) {
-            if (!dados || !Array.isArray(dados.books) || !dados.books.length) {
-              throw new Error('estrutura de dados inválida');
-            }
-            cacheDados[versao] = dados;
-            return dados;
-          })
-          .catch(function (err) {
-            setStatus('Não foi possível carregar ./data/' + versao + '.json (' + err.message + '). Verifique a conexão e se o arquivo existe em ./data/.', 'erro');
-            throw err;
-          });
-        promessasEmCurso[versao] = promessa;
-        promessa.finally(function () { delete promessasEmCurso[versao]; });
-        return promessa;
-      }
-      function preencherVersoes() {
-        elVersao.innerHTML = '';
-        TRADUCOES.forEach(function (t) {
-          var opt = document.createElement('option');
-          opt.value = t.id;
-          opt.textContent = t.sigla + ' — ' + t.nome;
-          elVersao.appendChild(opt);
-        });
-        elVersao.value = estado.versao;
-      }
-      function preencherLivros(dados) {
-        elLivro.innerHTML = '';
-        dados.books.forEach(function (livro, i) {
-          var opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = (livro.name || ('Livro ' + (i + 1))) + (livro.abbrev ? ' (' + livro.abbrev + ')' : '');
-          elLivro.appendChild(opt);
-        });
-        if (estado.livro < 0 || estado.livro >= dados.books.length) { estado.livro = 0; }
-        elLivro.value = String(estado.livro);
-      }
-      function preencherCaps(dados) {
-        var caps = listaCapitulos(dados.books[estado.livro]);
-        elCap.innerHTML = '';
-        caps.forEach(function (_, i) {
-          var opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = 'Cap. ' + (i + 1);
-          elCap.appendChild(opt);
-        });
-        if (estado.cap < 0 || estado.cap >= caps.length) { estado.cap = 0; }
-        elCap.value = String(estado.cap);
-      }
-      function preencherVerses(dados) {
-        var caps = listaCapitulos(dados.books[estado.livro]);
-        var versos = listaVersiculos(caps[estado.cap]);
-        elVer.innerHTML = '';
-        versos.forEach(function (v, i) {
-          var opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = 'Vers. ' + v.n;
-          elVer.appendChild(opt);
-        });
-        if (estado.ver < 0 || estado.ver >= versos.length) { estado.ver = 0; }
-        elVer.value = String(estado.ver);
-      }
-      function destacar(indice, rolar) {
-        var lista = elTexto.querySelectorAll('.versiculo');
-        lista.forEach(function (p) { p.classList.remove('ativo'); });
-        if (lista[indice]) {
-          lista[indice].classList.add('ativo');
-          if (rolar) {
-            requestAnimationFrame(function () {
-              lista[indice].scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-          }
-        }
-      }
-      function render(dados) {
-        var livro = dados.books[estado.livro];
-        var caps = listaCapitulos(livro);
-        var versos = listaVersiculos(caps[estado.cap]);
-        elTitulo.textContent = (livro.name || 'Livro') + ' — Capítulo ' + (estado.cap + 1);
-        var t = TRADUCOES.filter(function (x) { return x.id === estado.versao; })[0];
-        elSub.textContent = t ? (t.sigla + ' · ' + t.nome) : estado.versao.toUpperCase();
-        elTexto.innerHTML = '';
-        versos.forEach(function (v, i) {
-          var p = document.createElement('p');
-          p.className = 'versiculo';
-          p.setAttribute('data-vet', String(v.n));
-          var num = document.createElement('span');
-          num.className = 'n';
-          num.textContent = String(v.n);
-          p.appendChild(num);
-          p.appendChild(document.createTextNode(v.t));
-          p.addEventListener('click', function () {
-            estado.ver = i;
-            elVer.value = String(i);
-            destacar(i, false);
-            salvarEstado();
-          });
-          elTexto.appendChild(p);
-        });
-        destacar(estado.ver, true);
-        setStatus((livro.name || 'Livro') + ' ' + (estado.cap + 1) + ' · ' + versos.length + ' versículos — pronto.', '');
-      }
-      function irPara(opcoes) {
-        opcoes = opcoes || {};
-        if (opcoes.versao) { estado.versao = opcoes.versao; }
-        if (typeof opcoes.livro === 'number') { estado.livro = opcoes.livro; }
-        if (typeof opcoes.cap === 'number') { estado.cap = opcoes.cap; }
-        if (typeof opcoes.ver === 'number') { estado.ver = opcoes.ver; }
-        carregarTraducao(estado.versao)
-          .then(function (dados) {
-            dadosAtuais = dados;
-            elVersao.value = estado.versao;
-            preencherLivros(dados);
-            preencherCaps(dados);
-            preencherVerses(dados);
-            render(dados);
-            salvarEstado();
-          })
-          .catch(function () {});
-      }
-      function mudarCapitulo(delta) {
-        if (!dadosAtuais) { return; }
-        var totalLivros = dadosAtuais.books.length;
-        var caps = listaCapitulos(dadosAtuais.books[estado.livro]);
-        var novoCap = estado.cap + delta;
-        if (novoCap < 0) {
-          if (estado.livro > 0) {
-            var capsAnt = listaCapitulos(dadosAtuais.books[estado.livro - 1]);
-            irPara({ livro: estado.livro - 1, cap: capsAnt.length - 1, ver: 0 });
-          }
-        } else if (novoCap >= caps.length) {
-          if (estado.livro < totalLivros - 1) {
-            irPara({ livro: estado.livro + 1, cap: 0, ver: 0 });
-          }
-        } else {
-          irPara({ cap: novoCap, ver: 0 });
-        }
-      }
-      elVersao.addEventListener('change', function () {
-        irPara({ versao: elVersao.value });
-      });
-      elLivro.addEventListener('change', function () {
-        irPara({ livro: parseInt(elLivro.value, 10) || 0, cap: 0, ver: 0 });
-      });
-      elCap.addEventListener('change', function () {
-        irPara({ cap: parseInt(elCap.value, 10) || 0, ver: 0 });
-      });
-      elVer.addEventListener('change', function () {
-        estado.ver = parseInt(elVer.value, 10) || 0;
-        if (dadosAtuais) {
-          destacar(estado.ver, true);
-          salvarEstado();
-        }
-      });
-      btnAnt.addEventListener('click', function () { mudarCapitulo(-1); });
-      btnProx.addEventListener('click', function () { mudarCapitulo(1); });
-      btnMais.addEventListener('click', function () { aplicarFonte(fonteAtual + PASSO_FONTE); });
-      btnMenos.addEventListener('click', function () { aplicarFonte(fonteAtual - PASSO_FONTE); });
-      btnTema.addEventListener('click', function () {
-        var atual = document.documentElement.getAttribute('data-tema');
-        aplicarTema(atual === 'escuro' ? 'claro' : 'escuro');
-      });
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js').catch(function () {});
-        });
-      }
-      var promptInstalacao = null;
-      window.addEventListener('beforeinstallprompt', function (evento) {
-        evento.preventDefault();
-        promptInstalacao = evento;
-        btnInstalar.hidden = false;
-      });
-      btnInstalar.addEventListener('click', function () {
-        if (!promptInstalacao) { return; }
-        promptInstalacao.prompt();
-        promptInstalacao.userChoice.finally(function () {
-          promptInstalacao = null;
-          btnInstalar.hidden = true;
-        });
-      });
-      iniciarTema();
-      iniciarFonte();
-      iniciarEstado();
-      preencherVersoes();
-      irPara({});
-    })();
-  </script>
 
 <div id="gaveta-backdrop" class="gaveta-backdrop" aria-hidden="true"></div>
 
-<div id="pilula-espelho" class="pilula-espelho" role="region" aria-label="Pílula de navegação espelhada">
-  <button id="pilula-abrir-nav" class="pilula-espelho__btn" type="button">Livro/Cap</button>
-  <span id="pilula-ref-texto" class="pilula-espelho__ref">Gênesis 1:1</span>
-  <button id="pilula-abrir-ver" class="pilula-espelho__btn" type="button">Vers.</button>
+<div id="pilula-espelho" class="pilula-espelho" role="region" aria-label="Pílula de navegação por gavetas">
+  <button id="btn-gaveta-trad" class="pilula-espelho__btn" type="button">Trad.</button>
+  <button id="btn-gaveta-livro" class="pilula-espelho__btn" type="button">Livro</button>
+  <button id="btn-gaveta-cap" class="pilula-espelho__btn" type="button">Cap.</button>
+  <button id="btn-gaveta-ver" class="pilula-espelho__btn" type="button">Vers.</button>
+  <span id="pilula-ref-texto" class="pilula-espelho__ref">ACF · Gênesis 1:1</span>
 </div>
 
-<aside id="gaveta-nav" class="gaveta-painel" aria-label="Gaveta de livro e capítulo">
+<aside id="gaveta-trad" class="gaveta-painel" aria-label="Gaveta de tradução">
   <div class="gaveta-topo">
-    <strong id="gaveta-nav-titulo">Livro e Capítulo</strong>
-    <button id="gaveta-nav-fechar" class="pilula-espelho__btn" type="button">Fechar</button>
+    <strong>Tradução</strong>
+    <button id="fechar-gaveta-trad" class="pilula-espelho__btn" type="button">Fechar</button>
   </div>
-  <div id="gaveta-livros-lista" class="gaveta-grid"></div>
-  <div id="gaveta-caps-lista" class="gaveta-grid"></div>
+  <div id="lista-gaveta-trad" class="gaveta-lista"></div>
 </aside>
 
-<aside id="gaveta-ver" class="gaveta-painel" aria-label="Gaveta de versículos">
+<aside id="gaveta-livro" class="gaveta-painel" aria-label="Gaveta de livro">
   <div class="gaveta-topo">
-    <strong id="gaveta-ver-titulo">Versículos</strong>
-    <button id="gaveta-ver-fechar" class="pilula-espelho__btn" type="button">Fechar</button>
+    <strong>Livro</strong>
+    <button id="fechar-gaveta-livro" class="pilula-espelho__btn" type="button">Fechar</button>
   </div>
-  <div id="gaveta-vers-lista" class="gaveta-grid"></div>
+  <div id="lista-gaveta-livro" class="gaveta-grid"></div>
+</aside>
+
+<aside id="gaveta-cap" class="gaveta-painel" aria-label="Gaveta de capítulo">
+  <div class="gaveta-topo">
+    <strong>Capítulo</strong>
+    <button id="fechar-gaveta-cap" class="pilula-espelho__btn" type="button">Fechar</button>
+  </div>
+  <div id="lista-gaveta-cap" class="gaveta-grid"></div>
+</aside>
+
+<aside id="gaveta-ver" class="gaveta-painel" aria-label="Gaveta de versículo">
+  <div class="gaveta-topo">
+    <strong>Versículo</strong>
+    <button id="fechar-gaveta-ver" class="pilula-espelho__btn" type="button">Fechar</button>
+  </div>
+  <div id="lista-gaveta-ver" class="gaveta-grid"></div>
 </aside>
 
 <script id="script-pilula-gavetas">
 (function () {
+  var selTrad = document.getElementById('sel-versao');
   var selLivro = document.getElementById('sel-livro');
   var selCap = document.getElementById('sel-cap');
   var selVer = document.getElementById('sel-ver');
   var refTexto = document.getElementById('pilula-ref-texto');
   var backdrop = document.getElementById('gaveta-backdrop');
-  var gavetaNav = document.getElementById('gaveta-nav');
-  var gavetaVer = document.getElementById('gaveta-ver');
-  var livrosLista = document.getElementById('gaveta-livros-lista');
-  var capsLista = document.getElementById('gaveta-caps-lista');
-  var versLista = document.getElementById('gaveta-vers-lista');
+
+  var gavetas = {
+    trad: document.getElementById('gaveta-trad'),
+    livro: document.getElementById('gaveta-livro'),
+    cap: document.getElementById('gaveta-cap'),
+    ver: document.getElementById('gaveta-ver')
+  };
+
+  var listas = {
+    trad: document.getElementById('lista-gaveta-trad'),
+    livro: document.getElementById('lista-gaveta-livro'),
+    cap: document.getElementById('lista-gaveta-cap'),
+    ver: document.getElementById('lista-gaveta-ver')
+  };
 
   if (!selLivro || !selCap || !selVer || !refTexto) return;
 
-  function fecharGavetas() {
-    if (gavetaNav) gavetaNav.classList.remove('aberta');
-    if (gavetaVer) gavetaVer.classList.remove('aberta');
-    if (backdrop) backdrop.classList.remove('aberta');
+  function textoCurtoTrad() {
+    if (!selTrad || !selTrad.options[selTrad.selectedIndex]) return '';
+    var raw = selTrad.options[selTrad.selectedIndex].textContent.trim();
+    return raw.split(/\s*[—-]\s*/)[0].trim();
   }
 
-  function abrirGaveta(painel) {
-    fecharGavetas();
-    renderGavetas();
-    if (painel) painel.classList.add('aberta');
-    if (backdrop) backdrop.classList.add('aberta');
+  function textoCurtoLivro() {
+    if (!selLivro || !selLivro.options[selLivro.selectedIndex]) return 'Livro';
+    return selLivro.options[selLivro.selectedIndex].textContent.replace(/\s*\([^)]*\)/, '').trim();
   }
 
   function espelharPilula() {
-    var nomeLivro = (selLivro.options[selLivro.selectedIndex] && selLivro.options[selLivro.selectedIndex].textContent) || 'Livro';
-    var capVal = selCap.value || '1';
-    var verVal = selVer.value || '1';
-    refTexto.textContent = nomeLivro.replace(/\s*\([^)]*\)/, '').trim() + ' ' + capVal + ':' + verVal;
+    var trad = textoCurtoTrad();
+    var livro = textoCurtoLivro();
+    var cap = (selCap && selCap.value) || '1';
+    var ver = (selVer && selVer.value) || '1';
+    refTexto.textContent = (trad ? trad + ' · ' : '') + livro + ' ' + cap + ':' + ver;
   }
 
-  function renderGavetas() {
-    if (livrosLista) {
-      livrosLista.innerHTML = '';
+  function fecharTodas() {
+    Object.keys(gavetas).forEach(function (k) {
+      if (gavetas[k]) gavetas[k].classList.remove('aberta');
+    });
+    if (backdrop) backdrop.classList.remove('aberta');
+  }
+
+  function preencherSelect(selectEl, idx, containerParaAtualizar, fecharAoEscolher) {
+    if (!selectEl) return;
+    selectEl.selectedIndex = idx;
+    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    setTimeout(function () {
+      espelharPilula();
+      if (fecharAoEscolher) {
+        fecharTodas();
+      } else if (containerParaAtualizar) {
+        renderGaveta(containerParaAtualizar);
+      }
+    }, 45);
+  }
+
+  function renderGaveta(tipo) {
+    var box = listas[tipo];
+    if (!box) return;
+    box.innerHTML = '';
+
+    if (tipo === 'trad' && selTrad) {
+      Array.prototype.forEach.call(selTrad.options, function (opt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gaveta-item' + (idx === selTrad.selectedIndex ? ' ativo' : '');
+        b.textContent = opt.textContent.trim();
+        b.addEventListener('click', function () {
+          preencherSelect(selTrad, idx, 'trad', true);
+        });
+        box.appendChild(b);
+      });
+    } else if (tipo === 'livro' && selLivro) {
       Array.prototype.forEach.call(selLivro.options, function (opt, idx) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'gaveta-item' + (idx === selLivro.selectedIndex ? ' ativo' : '');
         b.textContent = opt.textContent.replace(/\s*\([^)]*\)/, '').trim();
         b.addEventListener('click', function () {
-          selLivro.selectedIndex = idx;
-          selLivro.dispatchEvent(new Event('change', { bubbles: true }));
-          setTimeout(function () {
-            espelharPilula();
-            renderGavetas();
-          }, 40);
+          preencherSelect(selLivro, idx, 'livro', true);
         });
-        livrosLista.appendChild(b);
+        box.appendChild(b);
       });
-    }
-
-    if (capsLista) {
-      capsLista.innerHTML = '';
+    } else if (tipo === 'cap' && selCap) {
       Array.prototype.forEach.call(selCap.options, function (opt, idx) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'gaveta-item' + (idx === selCap.selectedIndex ? ' ativo' : '');
-        b.textContent = 'Cap. ' + opt.textContent;
+        b.textContent = opt.textContent.trim();
         b.addEventListener('click', function () {
-          selCap.selectedIndex = idx;
-          selCap.dispatchEvent(new Event('change', { bubbles: true }));
-          setTimeout(function () {
-            espelharPilula();
-            renderGavetas();
-          }, 40);
+          preencherSelect(selCap, idx, 'cap', true);
         });
-        capsLista.appendChild(b);
+        box.appendChild(b);
       });
-    }
-
-    if (versLista) {
-      versLista.innerHTML = '';
+    } else if (tipo === 'ver' && selVer) {
       Array.prototype.forEach.call(selVer.options, function (opt, idx) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'gaveta-item' + (idx === selVer.selectedIndex ? ' ativo' : '');
-        b.textContent = 'v. ' + opt.textContent;
+        b.textContent = opt.textContent.trim();
         b.addEventListener('click', function () {
-          selVer.selectedIndex = idx;
-          selVer.dispatchEvent(new Event('change', { bubbles: true }));
-          setTimeout(function () {
-            espelharPilula();
-            fecharGavetas();
-          }, 40);
+          preencherSelect(selVer, idx, 'ver', true);
         });
-        versLista.appendChild(b);
+        box.appendChild(b);
       });
     }
   }
 
-  var btnAbrirNav = document.getElementById('pilula-abrir-nav');
-  var btnAbrirVer = document.getElementById('pilula-abrir-ver');
-  var btnFecharNav = document.getElementById('gaveta-nav-fechar');
-  var btnFecharVer = document.getElementById('gaveta-ver-fechar');
+  function abrirGaveta(tipo) {
+    fecharTodas();
+    renderGaveta(tipo);
+    if (gavetas[tipo]) gavetas[tipo].classList.add('aberta');
+    if (backdrop) backdrop.classList.add('aberta');
+  }
 
-  if (btnAbrirNav) btnAbrirNav.addEventListener('click', function () { abrirGaveta(gavetaNav); });
-  if (btnAbrirVer) btnAbrirVer.addEventListener('click', function () { abrirGaveta(gavetaVer); });
-  if (btnFecharNav) btnFecharNav.addEventListener('click', fecharGavetas);
-  if (btnFecharVer) btnFecharVer.addEventListener('click', fecharGavetas);
-  if (backdrop) backdrop.addEventListener('click', fecharGavetas);
+  var mapaBotoes = [
+    ['btn-gaveta-trad', 'trad'],
+    ['btn-gaveta-livro', 'livro'],
+    ['btn-gaveta-cap', 'cap'],
+    ['btn-gaveta-ver', 'ver']
+  ];
 
-  [selLivro, selCap, selVer].forEach(function (el) {
+  mapaBotoes.forEach(function (par) {
+    var btn = document.getElementById(par[0]);
+    if (btn) btn.addEventListener('click', function () { abrirGaveta(par[1]); });
+  });
+
+  ['trad', 'livro', 'cap', 'ver'].forEach(function (tipo) {
+    var btnFechar = document.getElementById('fechar-gaveta-' + tipo);
+    if (btnFechar) btnFechar.addEventListener('click', fecharTodas);
+  });
+
+  if (backdrop) backdrop.addEventListener('click', fecharTodas);
+
+  [selTrad, selLivro, selCap, selVer].forEach(function (el) {
+    if (!el) return;
     el.addEventListener('change', function () {
       espelharPilula();
-      if (gavetaNav.classList.contains('aberta') || gavetaVer.classList.contains('aberta')) {
-        setTimeout(renderGavetas, 40);
-      }
+      Object.keys(gavetas).forEach(function (tipo) {
+        if (gavetas[tipo] && gavetas[tipo].classList.contains('aberta')) {
+          setTimeout(function () { renderGaveta(tipo); }, 45);
+        }
+      });
     });
   });
 
   var obs = new MutationObserver(espelharPilula);
-  obs.observe(selLivro, { childList: true, subtree: true });
-  obs.observe(selCap, { childList: true, subtree: true });
-  obs.observe(selVer, { childList: true, subtree: true });
+  [selTrad, selLivro, selCap, selVer].forEach(function (el) {
+    if (el) obs.observe(el, { childList: true, subtree: true });
+  });
 
   espelharPilula();
 })();
