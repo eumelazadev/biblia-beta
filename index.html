@@ -936,75 +936,89 @@ if ('serviceWorker' in navigator) {
   }
 })();
 </script>
-<script id="fonte-travada-usuario">
+<script id="sincroniza-fonte-oficial">
 (function () {
-  var CHAVE = "biblia_fonte_escolhida_px";
-  var ALVOS = "#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos, #leitura .verso, #leitura .versiculo, #leitura .texto-verso, #leitura p, .leitura .verso, .leitura .versiculo, .capitulo .verso, .capitulo .versiculo";
-  var travado = false;
+  var CHAVES = ["biblia_fonte", "biblia_tam_fonte_px"];
 
-  function pegarSalvo() {
-    try {
-      var v = parseFloat(localStorage.getItem(CHAVE));
-      return Number.isFinite(v) && v >= 12 && v <= 60 ? v : null;
-    } catch (_) {
-      return null;
+  function lerPxGuardado() {
+    for (var i = 0; i < CHAVES.length; i++) {
+      try {
+        var bruto = localStorage.getItem(CHAVES[i]);
+        if (!bruto) continue;
+        var num = parseFloat(String(bruto).replace("px", "").trim());
+        if (Number.isFinite(num) && num >= 12 && num <= 48) {
+          return Math.round(num);
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function gravarEmTodas(px) {
+    if (!Number.isFinite(px) || px < 12 || px > 48) return;
+    var limpo = String(Math.round(px));
+    for (var i = 0; i < CHAVES.length; i++) {
+      try {
+        localStorage.setItem(CHAVES[i], limpo);
+      } catch (_) {}
     }
   }
 
-  function guardar(px) {
-    try {
-      if (Number.isFinite(px) && px >= 12 && px <= 60) {
-        localStorage.setItem(CHAVE, String(px));
-      }
-    } catch (_) {}
-  }
-
-  function lerTamanhoVisivel() {
-    var el = document.querySelector("#leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
-    if (!el || (el.closest && el.closest(".nav-loop-btn"))) return null;
-    var n = parseFloat(getComputedStyle(el).fontSize);
-    return Number.isFinite(n) && n >= 12 && n <= 60 ? n : null;
-  }
-
-  function aplicar(px) {
-    if (travado || !px) return;
-    travado = true;
-    try {
-      document.documentElement.style.setProperty("--font-size-leitura", px + "px");
-      document.querySelectorAll(ALVOS).forEach(function (el) {
-        if (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) return;
-        el.style.setProperty("font-size", px + "px", "important");
-      });
-    } finally {
-      travado = false;
+  function aplicarPxOficial(px) {
+    if (!px) return;
+    var pxStr = px + "px";
+    document.documentElement.style.setProperty("--fonte-biblia", pxStr);
+    document.documentElement.style.setProperty("--tamanho-fonte", pxStr);
+    if (document.body) {
+      document.body.style.setProperty("--tamanho-fonte", pxStr);
     }
+    var alvos = document.querySelectorAll("#leitura, #texto-capitulo, #capitulo-texto, .leitura, .capitulo, .versiculos");
+    for (var i = 0; i < alvos.length; i++) {
+      var el = alvos[i];
+      if (el.closest && el.closest(".nav-loop-btn, #btn-loop-ant, #btn-loop-prox")) continue;
+      el.style.fontSize = pxStr;
+    }
+  }
+
+  function capturarAtual() {
+    var refEl = document.querySelector("#leitura .versiculo, #leitura .verso, #leitura p, #leitura, .leitura");
+    if (!refEl) return null;
+    var atual = parseFloat(window.getComputedStyle(refEl).fontSize);
+    return Number.isFinite(atual) && atual >= 12 && atual <= 48 ? Math.round(atual) : null;
   }
 
   document.addEventListener("click", function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button, [role='button']") : null;
+    var btn = ev.target && ev.target.closest ? ev.target.closest("#btn-menos, #btn-mais, button") : null;
     if (!btn) return;
-    var rotulo = ((btn.textContent || "") + " " + (btn.getAttribute("aria-label") || "") + " " + (btn.id || "")).toLowerCase();
-    if (/a\+|a-|fonte|font|aument|diminu/.test(rotulo)) {
+    var idOuTexto = ((btn.id || "") + " " + (btn.textContent || "")).toLowerCase();
+    if (idOuTexto.indexOf("btn-menos") !== -1 || idOuTexto.indexOf("btn-mais") !== -1 || idOuTexto.trim() === "a-" || idOuTexto.trim() === "a+") {
       setTimeout(function () {
-        var atual = lerTamanhoVisivel();
-        if (atual) {
-          guardar(atual);
-          aplicar(atual);
+        var px = capturarAtual();
+        if (px) {
+          gravarEmTodas(px);
+          aplicarPxOficial(px);
         }
-      }, 60);
+      }, 50);
     }
   }, true);
 
   function restaurar() {
-    var salvo = pegarSalvo();
-    if (salvo) aplicar(salvo);
+    var guardado = lerPxGuardado();
+    if (guardado) {
+      gravarEmTodas(guardado);
+      aplicarPxOficial(guardado);
+    }
   }
 
-  window.addEventListener("DOMContentLoaded", restaurar);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", restaurar);
+  } else {
+    restaurar();
+  }
   window.addEventListener("load", function () {
     restaurar();
-    setTimeout(restaurar, 250);
-    setTimeout(restaurar, 800);
+    setTimeout(restaurar, 200);
+    setTimeout(restaurar, 700);
   });
 })();
 </script>
