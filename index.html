@@ -223,10 +223,12 @@
   display: none !important;
 }
 .nav-loop-btn.esq {
-  left: 2px;
+  left: -4px;
+  justify-content: flex-start;
 }
 .nav-loop-btn.dir {
-  right: 2px;
+  right: -4px;
+  justify-content: flex-end;
 }
 .nav-loop-btn:hover,
 .nav-loop-btn:active,
@@ -260,21 +262,21 @@ body.loop-tamanho-maior .nav-loop-btn {
   opacity: 1;
 }
 body.loop-tamanho-maior .nav-loop-btn.esq {
-  left: 3px;
+  left: -4px;
 }
 body.loop-tamanho-maior .nav-loop-btn.dir {
-  right: 3px;
+  right: -4px;
 }
 
-/* Mantem o texto bem afastado para os triangulos nunca ficarem em cima */
+/* Alinha a margem da leitura para dar respiro uniforme nas duas laterais */
 #leitura,
 #texto-capitulo,
 #capitulo-texto,
 .leitura,
 .capitulo,
 .versiculos {
-  padding-left: 44px !important;
-  padding-right: 44px !important;
+  padding-left: 34px !important;
+  padding-right: 34px !important;
   text-align: left !important;
   box-sizing: border-box;
 }
