@@ -187,6 +187,7 @@
     .rodape strong { color: var(--destaque-suave); }
   </style>
 
+
 <div id="gaveta-backdrop" class="gaveta-backdrop" aria-hidden="true"></div>
 
 <div id="pilula-espelho" class="pilula-espelho" role="region" aria-label="Pílula de navegação por gavetas">
@@ -256,8 +257,7 @@
 
   function textoCurtoTrad() {
     if (!selTrad || !selTrad.options[selTrad.selectedIndex]) return '';
-    var raw = selTrad.options[selTrad.selectedIndex].textContent.trim();
-    return raw.split(/\s*[—-]\s*/)[0].trim();
+    return selTrad.options[selTrad.selectedIndex].textContent.trim().split(/\s*[—-]\s*/)[0].trim();
   }
 
   function textoCurtoLivro() {
@@ -280,18 +280,17 @@
     if (backdrop) backdrop.classList.remove('aberta');
   }
 
-  function preencherSelect(selectEl, idx, containerParaAtualizar, fecharAoEscolher) {
+  function dispararSelecao(selectEl, idx, tipo) {
     if (!selectEl) return;
     selectEl.selectedIndex = idx;
     selectEl.dispatchEvent(new Event('change', { bubbles: true }));
     setTimeout(function () {
       espelharPilula();
-      if (fecharAoEscolher) {
-        fecharTodas();
-      } else if (containerParaAtualizar) {
-        renderGaveta(containerParaAtualizar);
+      fecharTodas();
+      if (gavetas[tipo] && gavetas[tipo].classList.contains('aberta')) {
+        renderGaveta(tipo);
       }
-    }, 45);
+    }, 50);
   }
 
   function renderGaveta(tipo) {
@@ -299,51 +298,27 @@
     if (!box) return;
     box.innerHTML = '';
 
-    if (tipo === 'trad' && selTrad) {
-      Array.prototype.forEach.call(selTrad.options, function (opt, idx) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gaveta-item' + (idx === selTrad.selectedIndex ? ' ativo' : '');
-        b.textContent = opt.textContent.trim();
-        b.addEventListener('click', function () {
-          preencherSelect(selTrad, idx, 'trad', true);
-        });
-        box.appendChild(b);
+    var mapaSelect = {
+      trad: selTrad,
+      livro: selLivro,
+      cap: selCap,
+      ver: selVer
+    };
+    var alvo = mapaSelect[tipo];
+    if (!alvo) return;
+
+    Array.prototype.forEach.call(alvo.options, function (opt, idx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gaveta-item' + (idx === alvo.selectedIndex ? ' ativo' : '');
+      var rotulo = opt.textContent.trim();
+      if (tipo === 'livro') rotulo = rotulo.replace(/\s*\([^)]*\)/, '').trim();
+      b.textContent = rotulo;
+      b.addEventListener('click', function () {
+        dispararSelecao(alvo, idx, tipo);
       });
-    } else if (tipo === 'livro' && selLivro) {
-      Array.prototype.forEach.call(selLivro.options, function (opt, idx) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gaveta-item' + (idx === selLivro.selectedIndex ? ' ativo' : '');
-        b.textContent = opt.textContent.replace(/\s*\([^)]*\)/, '').trim();
-        b.addEventListener('click', function () {
-          preencherSelect(selLivro, idx, 'livro', true);
-        });
-        box.appendChild(b);
-      });
-    } else if (tipo === 'cap' && selCap) {
-      Array.prototype.forEach.call(selCap.options, function (opt, idx) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gaveta-item' + (idx === selCap.selectedIndex ? ' ativo' : '');
-        b.textContent = opt.textContent.trim();
-        b.addEventListener('click', function () {
-          preencherSelect(selCap, idx, 'cap', true);
-        });
-        box.appendChild(b);
-      });
-    } else if (tipo === 'ver' && selVer) {
-      Array.prototype.forEach.call(selVer.options, function (opt, idx) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'gaveta-item' + (idx === selVer.selectedIndex ? ' ativo' : '');
-        b.textContent = opt.textContent.trim();
-        b.addEventListener('click', function () {
-          preencherSelect(selVer, idx, 'ver', true);
-        });
-        box.appendChild(b);
-      });
-    }
+      box.appendChild(b);
+    });
   }
 
   function abrirGaveta(tipo) {
@@ -353,14 +328,12 @@
     if (backdrop) backdrop.classList.add('aberta');
   }
 
-  var mapaBotoes = [
+  [
     ['btn-gaveta-trad', 'trad'],
     ['btn-gaveta-livro', 'livro'],
     ['btn-gaveta-cap', 'cap'],
     ['btn-gaveta-ver', 'ver']
-  ];
-
-  mapaBotoes.forEach(function (par) {
+  ].forEach(function (par) {
     var btn = document.getElementById(par[0]);
     if (btn) btn.addEventListener('click', function () { abrirGaveta(par[1]); });
   });
@@ -376,11 +349,6 @@
     if (!el) return;
     el.addEventListener('change', function () {
       espelharPilula();
-      Object.keys(gavetas).forEach(function (tipo) {
-        if (gavetas[tipo] && gavetas[tipo].classList.contains('aberta')) {
-          setTimeout(function () { renderGaveta(tipo); }, 45);
-        }
-      });
     });
   });
 
@@ -392,6 +360,7 @@
   espelharPilula();
 })();
 </script>
+<!-- /PILULA-GAVETAS-ESPELHO -->
 
 </body>
 </html>
