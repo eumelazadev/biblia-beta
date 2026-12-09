@@ -1208,34 +1208,6 @@ document.addEventListener("change", function (ev) {
 
 
 
-<script id="garantir-inicializacao-biblia">
-(function () {
-  function arrancarBiblia() {
-    try {
-      if (typeof iniciarTema === "function") iniciarTema();
-      if (typeof iniciarFonte === "function") iniciarFonte();
-      if (typeof preencherVersoes === "function") preencherVersoes();
-      if (typeof iniciarEstado === "function") iniciarEstado();
-      if (typeof estado !== "undefined" && estado && estado.versao && typeof carregarTraducao === "function") {
-        carregarTraducao(estado.versao).then(function (dados) {
-          if (dados && typeof render === "function") {
-            if (typeof preencherLivros === "function") preencherLivros(dados);
-            if (typeof preencherCaps === "function") preencherCaps(dados);
-            if (typeof preencherVerses === "function") preencherVerses(dados);
-            render(dados);
-          }
-        }).catch(function () {});
-      }
-    } catch (e) {}
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", arrancarBiblia);
-  } else {
-    arrancarBiblia();
-  }
-})();
-</script>
 
 
 <script id="sincronizar-tema-instantaneo">
