@@ -1,7 +1,7 @@
 /* Service Worker - Bíblia Sagrada PWA (eumelazadev / elafullstack)
    Cache dos recursos essenciais para uso offline. */
 
-var CACHE_NAME = 'biblia-elafullstack-20261209165726';
+var CACHE_NAME = 'biblia-elafullstack-20261209165956';
 
 var RECURSOS_ESSENCIAIS = [
   './',
