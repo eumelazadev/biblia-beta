@@ -186,6 +186,102 @@
     .rodape p { margin: 4px 0; overflow-wrap: break-word; }
     .rodape strong { color: var(--destaque-suave); }
   </style>
+<!-- PILULA-GAVETAS-ESPELHO -->
+<style id="estilo-pilula-gavetas">
+  .pilula-espelho {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(24, 24, 28, 0.94);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    font-size: 13px;
+    max-width: calc(100vw - 24px);
+  }
+  .pilula-espelho__btn {
+    border: 0;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .pilula-espelho__ref {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+    font-weight: 600;
+  }
+  .gaveta-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 950;
+    display: none;
+  }
+  .gaveta-backdrop.aberta {
+    display: block;
+  }
+  .gaveta-painel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 960;
+    max-height: 70vh;
+    overflow-y: auto;
+    border-radius: 18px 18px 0 0;
+    background: #18181c;
+    color: #f4f4f6;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 16px;
+    transform: translateY(105%);
+    transition: transform 0.2s ease;
+  }
+  .gaveta-painel.aberta {
+    transform: translateY(0);
+  }
+  .gaveta-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .gaveta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .gaveta-item {
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .gaveta-item.ativo {
+    background: rgba(212, 168, 83, 0.28);
+    border-color: #d4a853;
+    font-weight: 700;
+  }
+</style>
+
 </head>
 <body>
   <header class="cabecalho">
@@ -520,5 +616,154 @@
       irPara({});
     })();
   </script>
+
+<div id="gaveta-backdrop" class="gaveta-backdrop" aria-hidden="true"></div>
+
+<div id="pilula-espelho" class="pilula-espelho" role="region" aria-label="Pílula de navegação espelhada">
+  <button id="pilula-abrir-nav" class="pilula-espelho__btn" type="button">Livro/Cap</button>
+  <span id="pilula-ref-texto" class="pilula-espelho__ref">Gênesis 1:1</span>
+  <button id="pilula-abrir-ver" class="pilula-espelho__btn" type="button">Vers.</button>
+</div>
+
+<aside id="gaveta-nav" class="gaveta-painel" aria-label="Gaveta de livro e capítulo">
+  <div class="gaveta-topo">
+    <strong id="gaveta-nav-titulo">Livro e Capítulo</strong>
+    <button id="gaveta-nav-fechar" class="pilula-espelho__btn" type="button">Fechar</button>
+  </div>
+  <div id="gaveta-livros-lista" class="gaveta-grid"></div>
+  <div id="gaveta-caps-lista" class="gaveta-grid"></div>
+</aside>
+
+<aside id="gaveta-ver" class="gaveta-painel" aria-label="Gaveta de versículos">
+  <div class="gaveta-topo">
+    <strong id="gaveta-ver-titulo">Versículos</strong>
+    <button id="gaveta-ver-fechar" class="pilula-espelho__btn" type="button">Fechar</button>
+  </div>
+  <div id="gaveta-vers-lista" class="gaveta-grid"></div>
+</aside>
+
+<script id="script-pilula-gavetas">
+(function () {
+  var selLivro = document.getElementById('sel-livro');
+  var selCap = document.getElementById('sel-cap');
+  var selVer = document.getElementById('sel-ver');
+  var refTexto = document.getElementById('pilula-ref-texto');
+  var backdrop = document.getElementById('gaveta-backdrop');
+  var gavetaNav = document.getElementById('gaveta-nav');
+  var gavetaVer = document.getElementById('gaveta-ver');
+  var livrosLista = document.getElementById('gaveta-livros-lista');
+  var capsLista = document.getElementById('gaveta-caps-lista');
+  var versLista = document.getElementById('gaveta-vers-lista');
+
+  if (!selLivro || !selCap || !selVer || !refTexto) return;
+
+  function fecharGavetas() {
+    if (gavetaNav) gavetaNav.classList.remove('aberta');
+    if (gavetaVer) gavetaVer.classList.remove('aberta');
+    if (backdrop) backdrop.classList.remove('aberta');
+  }
+
+  function abrirGaveta(painel) {
+    fecharGavetas();
+    renderGavetas();
+    if (painel) painel.classList.add('aberta');
+    if (backdrop) backdrop.classList.add('aberta');
+  }
+
+  function espelharPilula() {
+    var nomeLivro = (selLivro.options[selLivro.selectedIndex] && selLivro.options[selLivro.selectedIndex].textContent) || 'Livro';
+    var capVal = selCap.value || '1';
+    var verVal = selVer.value || '1';
+    refTexto.textContent = nomeLivro.replace(/\s*\([^)]*\)/, '').trim() + ' ' + capVal + ':' + verVal;
+  }
+
+  function renderGavetas() {
+    if (livrosLista) {
+      livrosLista.innerHTML = '';
+      Array.prototype.forEach.call(selLivro.options, function (opt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gaveta-item' + (idx === selLivro.selectedIndex ? ' ativo' : '');
+        b.textContent = opt.textContent.replace(/\s*\([^)]*\)/, '').trim();
+        b.addEventListener('click', function () {
+          selLivro.selectedIndex = idx;
+          selLivro.dispatchEvent(new Event('change', { bubbles: true }));
+          setTimeout(function () {
+            espelharPilula();
+            renderGavetas();
+          }, 40);
+        });
+        livrosLista.appendChild(b);
+      });
+    }
+
+    if (capsLista) {
+      capsLista.innerHTML = '';
+      Array.prototype.forEach.call(selCap.options, function (opt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gaveta-item' + (idx === selCap.selectedIndex ? ' ativo' : '');
+        b.textContent = 'Cap. ' + opt.textContent;
+        b.addEventListener('click', function () {
+          selCap.selectedIndex = idx;
+          selCap.dispatchEvent(new Event('change', { bubbles: true }));
+          setTimeout(function () {
+            espelharPilula();
+            renderGavetas();
+          }, 40);
+        });
+        capsLista.appendChild(b);
+      });
+    }
+
+    if (versLista) {
+      versLista.innerHTML = '';
+      Array.prototype.forEach.call(selVer.options, function (opt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gaveta-item' + (idx === selVer.selectedIndex ? ' ativo' : '');
+        b.textContent = 'v. ' + opt.textContent;
+        b.addEventListener('click', function () {
+          selVer.selectedIndex = idx;
+          selVer.dispatchEvent(new Event('change', { bubbles: true }));
+          setTimeout(function () {
+            espelharPilula();
+            fecharGavetas();
+          }, 40);
+        });
+        versLista.appendChild(b);
+      });
+    }
+  }
+
+  var btnAbrirNav = document.getElementById('pilula-abrir-nav');
+  var btnAbrirVer = document.getElementById('pilula-abrir-ver');
+  var btnFecharNav = document.getElementById('gaveta-nav-fechar');
+  var btnFecharVer = document.getElementById('gaveta-ver-fechar');
+
+  if (btnAbrirNav) btnAbrirNav.addEventListener('click', function () { abrirGaveta(gavetaNav); });
+  if (btnAbrirVer) btnAbrirVer.addEventListener('click', function () { abrirGaveta(gavetaVer); });
+  if (btnFecharNav) btnFecharNav.addEventListener('click', fecharGavetas);
+  if (btnFecharVer) btnFecharVer.addEventListener('click', fecharGavetas);
+  if (backdrop) backdrop.addEventListener('click', fecharGavetas);
+
+  [selLivro, selCap, selVer].forEach(function (el) {
+    el.addEventListener('change', function () {
+      espelharPilula();
+      if (gavetaNav.classList.contains('aberta') || gavetaVer.classList.contains('aberta')) {
+        setTimeout(renderGavetas, 40);
+      }
+    });
+  });
+
+  var obs = new MutationObserver(espelharPilula);
+  obs.observe(selLivro, { childList: true, subtree: true });
+  obs.observe(selCap, { childList: true, subtree: true });
+  obs.observe(selVer, { childList: true, subtree: true });
+
+  espelharPilula();
+})();
+</script>
+
 </body>
 </html>
