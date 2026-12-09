@@ -598,6 +598,21 @@ if ('serviceWorker' in navigator) {
   var TAM_CHAVE = "biblia_tam_fonte_px";
   var TEMA_CHAVE = "biblia_tema_ativo";
 
+  function limparPronto() {
+    var candidatos = document.querySelectorAll("p, span, div, small, label");
+    for (var i = 0; i < candidatos.length; i++) {
+      var el = candidatos[i];
+      if (el.children.length > 0) continue;
+      var t = el.textContent || "";
+      if (t.indexOf("pronto.") !== -1) {
+        el.textContent = t
+          .replace(/\s*[—-]\s*pronto\.?\s*$/i, "")
+          .replace(/\s*pronto\.?\s*$/i, "")
+          .trim();
+      }
+    }
+  }
+
   function obterAreaLeitura() {
     return (
       document.getElementById("leitura") ||
@@ -611,14 +626,6 @@ if ('serviceWorker' in navigator) {
   function aplicarTamanhoFonte(px) {
     var valor = Math.max(14, Math.min(34, Number(px) || 18));
     try { localStorage.setItem(TAM_CHAVE, String(valor)); } catch (e) {}
-
-    if (typeof estado === "object" && estado !== null) {
-      estado.tamanhoFonte = valor;
-      estado.fonte = valor;
-      if (typeof salvarEstado === "function") {
-        try { salvarEstado(); } catch (e) {}
-      }
-    }
 
     document.documentElement.style.setProperty("--tamanho-fonte", valor + "px");
     document.body.style.setProperty("--tamanho-fonte", valor + "px");
@@ -636,9 +643,6 @@ if ('serviceWorker' in navigator) {
   }
 
   function pegarTamanhoAtual() {
-    if (typeof estado === "object" && estado !== null && typeof estado.tamanhoFonte === "number") {
-      return estado.tamanhoFonte;
-    }
     try {
       var salvo = localStorage.getItem(TAM_CHAVE);
       if (salvo) return Number(salvo) || 18;
@@ -659,19 +663,13 @@ if ('serviceWorker' in navigator) {
     document.body.setAttribute("data-tema", isClaro ? "claro" : "escuro");
     document.documentElement.setAttribute("data-tema", isClaro ? "claro" : "escuro");
 
-    if (typeof estado === "object" && estado !== null) {
-      estado.tema = isClaro ? "claro" : "escuro";
-      if (typeof salvarEstado === "function") {
-        try { salvarEstado(); } catch (e) {}
-      }
-    }
-
     var btnTema = document.getElementById("btn-tema");
     if (btnTema) {
       btnTema.textContent = isClaro ? "🌙" : "☀️";
     }
 
     aplicarTamanhoFonte(pegarTamanhoAtual());
+    limparPronto();
   }
 
   function alternarTema() {
@@ -682,49 +680,73 @@ if ('serviceWorker' in navigator) {
     aplicarTema(atualClaro ? "escuro" : "claro");
   }
 
-  function obterCapsDoLivro(livroObj) {
-    if (!livroObj) return [];
-    if (Array.isArray(livroObj.chapters)) return livroObj.chapters;
-    if (Array.isArray(livroObj.caps)) return livroObj.caps;
-    if (typeof listaCapitulos === "function") {
-      try { return listaCapitulos(livroObj) || []; } catch (e) {}
-    }
-    return [];
+  function dispararChange(selectEl, novoIndex) {
+    if (!selectEl || !selectEl.options || !selectEl.options.length) return false;
+    var total = selectEl.options.length;
+    var idx = ((novoIndex % total) + total) % total;
+    if (selectEl.selectedIndex === idx) return false;
+    selectEl.selectedIndex = idx;
+    selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
   }
 
   function navegarLoop(delta) {
-    var dados = typeof dadosAtuais !== "undefined" ? dadosAtuais : null;
-    if (!dados || !Array.isArray(dados.books) || !dados.books.length) return;
+    var selLivro =
+      document.getElementById("livro") ||
+      document.getElementById("sel-livro") ||
+      document.querySelector("select[id*='livro'], select[name*='livro']");
+    var selCap =
+      document.getElementById("cap") ||
+      document.getElementById("capitulo") ||
+      document.getElementById("sel-cap") ||
+      document.querySelector("select[id*='cap'], select[name*='cap']");
 
-    var est = typeof estado === "object" && estado !== null ? estado : { livro: 0, cap: 0, ver: 0 };
-    var totalLivros = dados.books.length;
-    var livroIdx = typeof est.livro === "number" ? est.livro : 0;
-    var capIdx = typeof est.cap === "number" ? est.cap : 0;
-    var capsAtual = obterCapsDoLivro(dados.books[livroIdx]);
-    var novoCap = capIdx + delta;
+    if (!selCap || !selCap.options || !selCap.options.length) return;
 
-    var alvoLivro = livroIdx;
-    var alvoCap = novoCap;
+    var idxCapAtual = selCap.selectedIndex >= 0 ? selCap.selectedIndex : 0;
+    var totalCaps = selCap.options.length;
+    var proximoCap = idxCapAtual + delta;
 
-    if (novoCap < 0) {
-      alvoLivro = livroIdx - 1 < 0 ? totalLivros - 1 : livroIdx - 1;
-      var capsPrev = obterCapsDoLivro(dados.books[alvoLivro]);
-      alvoCap = Math.max(0, capsPrev.length - 1);
-    } else if (novoCap >= capsAtual.length) {
-      alvoLivro = livroIdx + 1 >= totalLivros ? 0 : livroIdx + 1;
-      alvoCap = 0;
+    if (proximoCap < 0) {
+      if (selLivro && selLivro.options && selLivro.options.length > 1) {
+        var totalLivros = selLivro.options.length;
+        var idxLivroPrev = (selLivro.selectedIndex - 1 + totalLivros) % totalLivros;
+        selLivro.selectedIndex = idxLivroPrev;
+        selLivro.dispatchEvent(new Event("change", { bubbles: true }));
+        setTimeout(function () {
+          if (selCap.options && selCap.options.length > 0) {
+            selCap.selectedIndex = selCap.options.length - 1;
+            selCap.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          limparPronto();
+          aplicarTamanhoFonte(pegarTamanhoAtual());
+        }, 80);
+        return;
+      }
+      proximoCap = totalCaps - 1;
+    } else if (proximoCap >= totalCaps) {
+      if (selLivro && selLivro.options && selLivro.options.length > 1) {
+        var totalLivros2 = selLivro.options.length;
+        var idxLivroNext = (selLivro.selectedIndex + 1) % totalLivros2;
+        selLivro.selectedIndex = idxLivroNext;
+        selLivro.dispatchEvent(new Event("change", { bubbles: true }));
+        setTimeout(function () {
+          if (selCap.options && selCap.options.length > 0) {
+            selCap.selectedIndex = 0;
+            selCap.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          limparPronto();
+          aplicarTamanhoFonte(pegarTamanhoAtual());
+        }, 80);
+        return;
+      }
+      proximoCap = 0;
     }
 
-    if (typeof irPara === "function") {
-      irPara({ livro: alvoLivro, cap: alvoCap, ver: 0 });
-    } else {
-      est.livro = alvoLivro;
-      est.cap = alvoCap;
-      est.ver = 0;
-      if (typeof render === "function") render(dados);
-    }
-
+    selCap.selectedIndex = proximoCap;
+    selCap.dispatchEvent(new Event("change", { bubbles: true }));
     setTimeout(function () {
+      limparPronto();
       aplicarTamanhoFonte(pegarTamanhoAtual());
     }, 60);
   }
@@ -783,6 +805,12 @@ if ('serviceWorker' in navigator) {
         navegarLoop(1);
       });
     }
+
+    limparPronto();
+    var obs = new MutationObserver(function () {
+      limparPronto();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {
